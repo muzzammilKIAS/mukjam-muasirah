@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ms" data-theme="auto" data-palette="nila">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mu'jam al-Lughah al-'Arabiyyah al-Mu'asirah — معجم اللغة العربية المعاصرة</title>
+<meta name="description" content="معجم اللغة العربية المعاصرة (د. أحمد مختار عمر) — kamus Arab kontemporari interaktif: 32,300 entri, 5,778 akar, 34 bidang ilmu, peta akar, kuiz dan pautan imbasan PDF.">
+<meta name="author" content="Shairazi Mohamad, Muzzammil Najib">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23172B4D'/%3E%3Cg fill='none' stroke='%23D4AF37' stroke-width='4.5'%3E%3Crect x='25' y='25' width='50' height='50' rx='4'/%3E%3Crect x='25' y='25' width='50' height='50' rx='4' transform='rotate(45 50 50)'/%3E%3C/g%3E%3Ctext x='50' y='62' text-anchor='middle' font-family='serif' font-weight='700' font-size='36' fill='%23F8F2E2'%3E%D9%85%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/classy.css">
+<link rel="stylesheet" href="assets/tema.css">
+<script src="data/meta.js"></script>
+<script src="data/indeks.js"></script>
+</head>
+<body>
+<div class="read-progress" id="readProgress" aria-hidden="true"></div>
+<a class="skip-link" href="#view">Langkau ke kandungan</a>
+
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="Laman utama">
+    <span class="brand-star" aria-hidden="true"></span>
+    <span class="brand-text">
+      <span class="brand-ar" lang="ar">معجم اللغة المعاصرة</span>
+      <span class="brand-lat">Mu'jam al-Lughah al-Mu'asirah</span>
+    </span>
+  </a>
+  <nav class="nav" aria-label="Navigasi utama">
+    <a href="#/" data-nav="home">Utama</a>
+    <a href="#/huruf" data-nav="huruf">Huruf</a>
+    <a href="#/akar" data-nav="akar">Akar</a>
+    <a href="#/bidang" data-nav="bidang">Bidang Ilmu</a>
+    <a href="#/uji" data-nav="uji">Uji Diri</a>
+    <a href="#/simpanan" data-nav="simpanan">Simpanan</a>
+    <a href="#/tentang" data-nav="tentang">Tentang</a>
+  </nav>
+  <div class="top-actions">
+    <button class="icon-btn" id="btnPalette" title="Cari pantas (Ctrl/⌘ K)" aria-label="Cari pantas"><svg><use href="#i-search"/></svg><kbd>⌘K</kbd></button>
+    <button class="icon-btn" id="btnRandom" title="Kata rawak (R)" aria-label="Kata rawak"><svg><use href="#i-dice"/></svg></button>
+    <button class="icon-btn" id="btnTheme" title="Tukar tema" aria-label="Tukar tema"><svg><use href="#i-moon"/></svg></button>
+    <button class="icon-btn" id="btnSettings" title="Tetapan" aria-label="Tetapan"><svg><use href="#i-sliders"/></svg></button>
+  </div>
+</header>
+
+<nav class="side-thumbs" id="sideThumbs" aria-label="Indeks jari 28 huruf"></nav>
+
+<main id="view" class="view" tabindex="-1"></main>
+
+<footer class="colophon">
+  <div class="orn" aria-hidden="true"></div>
+  <div class="ar" lang="ar">معجم اللغة العربية المعاصرة</div>
+  <p>Karya Dr. Ahmad Mukhtar 'Umar (ت ١٤٢٤هـ) · 'Alam al-Kutub, Kaherah (١٤٢٩هـ / ٢٠٠٨م)</p>
+  <p>Edisi Digital Interaktif © 2026 <b>Shairazi Mohamad</b> &amp; <b>Muzzammil Najib</b></p>
+</footer>
+
+<nav class="bottomnav" aria-label="Navigasi bawah">
+  <a href="#/" data-nav="home"><svg><use href="#i-home"/></svg><span>Utama</span></a>
+  <a href="#/huruf" data-nav="huruf"><svg><use href="#i-grid"/></svg><span>Huruf</span></a>
+  <a href="#/akar" data-nav="akar"><svg><use href="#i-tree"/></svg><span>Akar</span></a>
+  <a href="#/bidang" data-nav="bidang"><svg><use href="#i-book"/></svg><span>Bidang</span></a>
+  <a href="#/uji" data-nav="uji"><svg><use href="#i-spark"/></svg><span>Uji</span></a>
+  <a href="#/simpanan" data-nav="simpanan"><svg><use href="#i-star"/></svg><span>Simpan</span></a>
+</nav>
+
+<!-- Command palette -->
+<div class="palette" id="palette" hidden>
+  <div class="palette-card" role="dialog" aria-modal="true" aria-label="Cari pantas">
+    <div class="palette-input">
+      <svg><use href="#i-search"/></svg>
+      <input id="palInput" aria-label="Cari kata Arab atau akar" dir="auto" lang="ar" placeholder="Taip kata Arab atau akar… cth. كتب، حاسوب" autocomplete="off" spellcheck="false">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="palette-list" id="palList"></div>
+  </div>
+</div>
+
+<!-- PDF Scan Preview Modal -->
+<div class="pdf-modal" id="pdfModal" hidden>
+  <div class="pdf-card" role="dialog" aria-modal="true" aria-label="Pratonton Imbasan PDF Asal" tabindex="-1">
+    <div class="pdf-head">
+      <div class="pdf-title-wrap">
+        <span class="eyebrow">IMBASAN CETAKAN ASAL ('ALAM AL-KUTUB)</span>
+        <h3 id="pdfModalTitle">Halaman 50</h3>
+      </div>
+      <div class="pdf-actions">
+        <button class="btn" id="pdfPrevBtn" type="button" title="Halaman sebelumnya">← Hlm Sebelum</button>
+        <button class="btn" id="pdfNextBtn" type="button" title="Halaman seterusnya">Hlm Seterusnya →</button>
+        <a class="btn primary" id="pdfExtLink" href="#" target="_blank" rel="noopener">Buka Tab Penuh ↗</a>
+        <button class="icon-btn" id="pdfCloseBtn" type="button" aria-label="Tutup pratonton"><svg><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+    <div class="pdf-body" id="pdfBody"></div>
+  </div>
+</div>
+
+<!-- Settings drawer -->
+<aside class="drawer" id="drawer" hidden aria-label="Tetapan">
+  <div class="drawer-card" role="dialog" aria-modal="true" aria-label="Tetapan bacaan" tabindex="-1">
+    <div class="drawer-head"><h3>Tetapan</h3><button class="icon-btn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
+    <label class="set-row"><span>Saiz teks Arab</span><input type="range" id="setSize" min="18" max="34" step="1"></label>
+    <label class="set-row switch"><span>Papar baris (harakat)</span><input type="checkbox" id="setHarakat"><i></i></label>
+    <label class="set-row switch"><span>Sorot huruf akar pada kata masukan</span><input type="checkbox" id="setRootMark"><i></i></label>
+    <div class="set-row"><span>Tema</span>
+      <div class="seg" id="setTheme"><button data-v="auto">Auto</button><button data-v="light">Cerah</button><button data-v="dark">Gelap</button></div>
+    </div>
+    <div class="set-row"><span>Palet warna<small class="pal-name" id="palName">Nila Malam</small></span>
+      <div class="swatches" id="setPalette" role="radiogroup" aria-label="Palet warna">
+        <button data-v="nila" role="radio" title="Nila Malam — biru nila, emas, merah anggur" aria-label="Nila Malam"></button>
+        <button data-v="delima" role="radio" title="Merah Delima — merah tua, emas, biru dakwat" aria-label="Merah Delima"></button>
+        <button data-v="arang" role="radio" title="Arang & Emas — hitam espreso, emas, merah anggur" aria-label="Arang dan Emas"></button>
+      </div>
+    </div>
+    <label class="set-row switch"><span>Animasi</span><input type="checkbox" id="setMotion"><i></i></label>
+    <p class="drawer-note">Tetapan, simpanan dan sejarah disimpan dalam pelayar ini sahaja.</p>
+  </div>
+</aside>
+
+<!-- Arabic keyboard -->
+<div class="kbd" id="kbd" hidden aria-label="Papan kekunci Arab"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas id="confetti" hidden></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-tree" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="4.5" cy="5" r="1.8" fill="currentColor"/><circle cx="19.5" cy="5" r="1.8" fill="currentColor"/><circle cx="4.5" cy="19" r="1.8" fill="currentColor"/><circle cx="19.5" cy="19" r="1.8" fill="currentColor"/><path d="M6 6.4l4 4M18 6.4l-4 4M6 17.6l4-4M18 17.6l-4-4" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star-f" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M8 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M7 4h11a2 2 0 0 1 2 2v1H9M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M7 4a2 2 0 0 1 2 2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v16" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
+
