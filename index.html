@@ -6,11 +6,11 @@
 <title>Mu'jam al-Lughah al-'Arabiyyah al-Mu'asirah — معجم اللغة العربية المعاصرة</title>
 <meta name="description" content="معجم اللغة العربية المعاصرة (د. أحمد مختار عمر) — kamus Arab kontemporari interaktif: 32,300 entri, 5,778 akar, 34 bidang ilmu, peta akar, kuiz dan pautan imbasan PDF.">
 <meta name="author" content="Shairazi Mohamad, Muzzammil Najib">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23172B4D'/%3E%3Cg fill='none' stroke='%23D4AF37' stroke-width='4.5'%3E%3Crect x='25' y='25' width='50' height='50' rx='4'/%3E%3Crect x='25' y='25' width='50' height='50' rx='4' transform='rotate(45 50 50)'/%3E%3C/g%3E%3Ctext x='50' y='62' text-anchor='middle' font-family='serif' font-weight='700' font-size='36' fill='%23F8F2E2'%3E%D9%85%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231F3A68'/%3E%3Ctext x='50' y='66' text-anchor='middle' font-family='serif' font-weight='700' font-size='56' fill='%23F5F1E8'%3E%D9%85%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="assets/app.css">
-<link rel="stylesheet" href="assets/classy.css">
-<link rel="stylesheet" href="assets/tema.css">
+<meta name="theme-color" content="#F5F1E8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161B" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="assets/gaya.css">
 <script src="data/meta.js"></script>
 <script src="data/indeks.js"></script>
 </head>
@@ -19,27 +19,24 @@
 <a class="skip-link" href="#view">Langkau ke kandungan</a>
 
 <header class="topbar">
-  <a class="brand" href="#/" aria-label="Laman utama">
-    <span class="brand-star" aria-hidden="true"></span>
-    <span class="brand-text">
-      <span class="brand-ar" lang="ar">معجم اللغة المعاصرة</span>
-      <span class="brand-lat">Mu'jam al-Lughah al-Mu'asirah</span>
-    </span>
+  <a class="brand" href="#/" aria-label="Mu'jam al-Lughah al-'Arabiyyah al-Mu'asirah, laman utama">
+    <span class="brand-ar" lang="ar">المعاصرة</span>
+    <span class="brand-lat">Mu'jam al-Lughah<br>al-'Arabiyyah al-Mu'asirah</span>
   </a>
   <nav class="nav" aria-label="Navigasi utama">
-    <a href="#/" data-nav="home">Utama</a>
+    <a href="#/" data-nav="home">Cari</a>
     <a href="#/huruf" data-nav="huruf">Huruf</a>
     <a href="#/akar" data-nav="akar">Akar</a>
-    <a href="#/bidang" data-nav="bidang">Bidang Ilmu</a>
-    <a href="#/uji" data-nav="uji">Uji Diri</a>
+    <a href="#/bidang" data-nav="bidang">Bidang ilmu</a>
+    <a href="#/uji" data-nav="uji">Uji diri</a>
     <a href="#/simpanan" data-nav="simpanan">Simpanan</a>
     <a href="#/tentang" data-nav="tentang">Tentang</a>
   </nav>
   <div class="top-actions">
-    <button class="icon-btn" id="btnPalette" title="Cari pantas (Ctrl/⌘ K)" aria-label="Cari pantas"><svg><use href="#i-search"/></svg><kbd>⌘K</kbd></button>
-    <button class="icon-btn" id="btnRandom" title="Kata rawak (R)" aria-label="Kata rawak"><svg><use href="#i-dice"/></svg></button>
-    <button class="icon-btn" id="btnTheme" title="Tukar tema" aria-label="Tukar tema"><svg><use href="#i-moon"/></svg></button>
-    <button class="icon-btn" id="btnSettings" title="Tetapan" aria-label="Tetapan"><svg><use href="#i-sliders"/></svg></button>
+    <button type="button" class="icon-btn pal-trigger" id="btnPalette" title="Carian pantas (Ctrl atau ⌘ K)" aria-label="Carian pantas"><svg aria-hidden="true"><use href="#i-search"/></svg><span class="pt-txt">Cari pantas</span><kbd>⌘K</kbd></button>
+    <button type="button" class="icon-btn" id="btnRandom" title="Kata rawak (R)" aria-label="Kata rawak"><svg aria-hidden="true"><use href="#i-dice"/></svg></button>
+    <button type="button" class="icon-btn" id="btnTheme" title="Tukar tema cerah atau gelap" aria-label="Tukar tema cerah atau gelap"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+    <button type="button" class="icon-btn" id="btnSettings" title="Tetapan" aria-label="Tetapan"><svg aria-hidden="true"><use href="#i-sliders"/></svg></button>
   </div>
 </header>
 
@@ -48,70 +45,79 @@
 <main id="view" class="view" tabindex="-1"></main>
 
 <footer class="colophon">
-  <div class="orn" aria-hidden="true"></div>
-  <div class="ar" lang="ar">معجم اللغة العربية المعاصرة</div>
-  <p>Karya Dr. Ahmad Mukhtar 'Umar (ت ١٤٢٤هـ) · 'Alam al-Kutub, Kaherah (١٤٢٩هـ / ٢٠٠٨م)</p>
-  <p>Edisi Digital Interaktif © 2026 <b>Shairazi Mohamad</b> &amp; <b>Muzzammil Najib</b></p>
+  <div class="col-in">
+    <p class="col-ar" lang="ar">معجم اللغة العربية المعاصرة</p>
+    <p>Karya Dr. Ahmad Mukhtar 'Umar (ت ١٤٢٤هـ) · 'Alam al-Kutub, Kaherah, 1429H / 2008M</p>
+    <p>Edisi digital © 2026 Shairazi Mohamad &amp; Muzzammil Najib</p>
+  </div>
 </footer>
 
 <nav class="bottomnav" aria-label="Navigasi bawah">
-  <a href="#/" data-nav="home"><svg><use href="#i-home"/></svg><span>Utama</span></a>
-  <a href="#/huruf" data-nav="huruf"><svg><use href="#i-grid"/></svg><span>Huruf</span></a>
-  <a href="#/akar" data-nav="akar"><svg><use href="#i-tree"/></svg><span>Akar</span></a>
-  <a href="#/bidang" data-nav="bidang"><svg><use href="#i-book"/></svg><span>Bidang</span></a>
-  <a href="#/uji" data-nav="uji"><svg><use href="#i-spark"/></svg><span>Uji</span></a>
-  <a href="#/simpanan" data-nav="simpanan"><svg><use href="#i-star"/></svg><span>Simpan</span></a>
+  <a href="#/" data-nav="home"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Cari</span></a>
+  <a href="#/huruf" data-nav="huruf"><svg aria-hidden="true"><use href="#i-grid"/></svg><span>Huruf</span></a>
+  <a href="#/akar" data-nav="akar"><svg aria-hidden="true"><use href="#i-tree"/></svg><span>Akar</span></a>
+  <a href="#/bidang" data-nav="bidang"><svg aria-hidden="true"><use href="#i-book"/></svg><span>Bidang</span></a>
+  <a href="#/uji" data-nav="uji"><svg aria-hidden="true"><use href="#i-spark"/></svg><span>Uji</span></a>
+  <a href="#/simpanan" data-nav="simpanan"><svg aria-hidden="true"><use href="#i-star"/></svg><span>Simpan</span></a>
 </nav>
 
 <!-- Command palette -->
 <div class="palette" id="palette" hidden>
   <div class="palette-card" role="dialog" aria-modal="true" aria-label="Cari pantas">
     <div class="palette-input">
-      <svg><use href="#i-search"/></svg>
-      <input id="palInput" aria-label="Cari kata Arab atau akar" dir="auto" lang="ar" placeholder="Taip kata Arab atau akar… cth. كتب، حاسوب" autocomplete="off" spellcheck="false">
+      <svg aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="palInput" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list" aria-label="Cari kata Arab atau akar" dir="rtl" lang="ar" placeholder="كتب، حاسوب…" autocomplete="off" spellcheck="false">
       <kbd>Esc</kbd>
     </div>
-    <div class="palette-list" id="palList"></div>
+    <div class="palette-list" id="palList" role="listbox" aria-label="Hasil carian"></div>
+    <div class="palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> pilih</span><span><kbd>Enter</kbd> buka</span><span><kbd>Esc</kbd> tutup</span></div>
   </div>
 </div>
 
-<!-- PDF Scan Preview Modal -->
+<!-- Pratonton imbasan PDF -->
 <div class="pdf-modal" id="pdfModal" hidden>
-  <div class="pdf-card" role="dialog" aria-modal="true" aria-label="Pratonton Imbasan PDF Asal" tabindex="-1">
+  <div class="pdf-card" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle" tabindex="-1">
     <div class="pdf-head">
       <div class="pdf-title-wrap">
-        <span class="eyebrow">IMBASAN CETAKAN ASAL ('ALAM AL-KUTUB)</span>
-        <h3 id="pdfModalTitle">Halaman 50</h3>
+        <p class="kicker">Imbasan cetakan asal</p>
+        <h2 id="pdfModalTitle">Halaman 50</h2>
       </div>
       <div class="pdf-actions">
-        <button class="btn" id="pdfPrevBtn" type="button" title="Halaman sebelumnya">← Hlm Sebelum</button>
-        <button class="btn" id="pdfNextBtn" type="button" title="Halaman seterusnya">Hlm Seterusnya →</button>
-        <a class="btn primary" id="pdfExtLink" href="#" target="_blank" rel="noopener">Buka Tab Penuh ↗</a>
-        <button class="icon-btn" id="pdfCloseBtn" type="button" aria-label="Tutup pratonton"><svg><use href="#i-x"/></svg></button>
+        <button class="icon-btn" id="pdfPrevBtn" type="button" title="Halaman sebelumnya" aria-label="Halaman sebelumnya"><svg aria-hidden="true"><use href="#i-left"/></svg></button>
+        <button class="icon-btn" id="pdfNextBtn" type="button" title="Halaman seterusnya" aria-label="Halaman seterusnya"><svg aria-hidden="true"><use href="#i-right"/></svg></button>
+        <a class="btn" id="pdfExtLink" href="#" target="_blank" rel="noopener">Tab baharu <svg aria-hidden="true"><use href="#i-ext"/></svg></a>
+        <button class="icon-btn" id="pdfCloseBtn" type="button" aria-label="Tutup pratonton"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
     </div>
     <div class="pdf-body" id="pdfBody"></div>
   </div>
 </div>
 
-<!-- Settings drawer -->
-<aside class="drawer" id="drawer" hidden aria-label="Tetapan">
-  <div class="drawer-card" role="dialog" aria-modal="true" aria-label="Tetapan bacaan" tabindex="-1">
-    <div class="drawer-head"><h3>Tetapan</h3><button class="icon-btn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
-    <label class="set-row"><span>Saiz teks Arab</span><input type="range" id="setSize" min="18" max="34" step="1"></label>
-    <label class="set-row switch"><span>Papar baris (harakat)</span><input type="checkbox" id="setHarakat"><i></i></label>
-    <label class="set-row switch"><span>Sorot huruf akar pada kata masukan</span><input type="checkbox" id="setRootMark"><i></i></label>
-    <div class="set-row"><span>Tema</span>
-      <div class="seg" id="setTheme"><button data-v="auto">Auto</button><button data-v="light">Cerah</button><button data-v="dark">Gelap</button></div>
+<!-- Tetapan -->
+<aside class="drawer" id="drawer" hidden>
+  <div class="drawer-card" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" tabindex="-1">
+    <div class="drawer-head"><h2 id="drawerTitle">Tetapan</h2><button type="button" class="icon-btn" data-close aria-label="Tutup tetapan"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="set-group">
+      <p class="set-h">Bacaan</p>
+      <label class="set-row range"><span>Saiz teks Arab <output id="sizeOut">24</output></span><input type="range" id="setSize" min="18" max="34" step="1"></label>
+      <p class="set-preview" lang="ar" aria-hidden="true">وَقُل رَّبِّ زِدْنِي عِلْمًا</p>
+      <label class="set-row switch"><span>Papar baris (harakat)</span><input type="checkbox" id="setHarakat" role="switch"><i aria-hidden="true"></i></label>
+      <label class="set-row switch"><span>Sorot huruf akar pada kata masukan</span><input type="checkbox" id="setRootMark" role="switch"><i aria-hidden="true"></i></label>
     </div>
-    <div class="set-row"><span>Palet warna<small class="pal-name" id="palName">Nila Malam</small></span>
-      <div class="swatches" id="setPalette" role="radiogroup" aria-label="Palet warna">
-        <button data-v="nila" role="radio" title="Nila Malam — biru nila, emas, merah anggur" aria-label="Nila Malam"></button>
-        <button data-v="delima" role="radio" title="Merah Delima — merah tua, emas, biru dakwat" aria-label="Merah Delima"></button>
-        <button data-v="arang" role="radio" title="Arang & Emas — hitam espreso, emas, merah anggur" aria-label="Arang dan Emas"></button>
+    <div class="set-group">
+      <p class="set-h">Rupa</p>
+      <div class="set-row"><span>Tema</span>
+        <div class="seg" id="setTheme" role="group" aria-label="Tema"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">Cerah</button><button type="button" data-v="dark">Gelap</button></div>
       </div>
+      <div class="set-row"><span>Warna<small class="pal-name" id="palName">Nila Malam</small></span>
+        <div class="swatches" id="setPalette" role="radiogroup" aria-label="Palet warna">
+          <button type="button" data-v="nila" role="radio" title="Nila Malam" aria-label="Nila Malam"></button>
+          <button type="button" data-v="delima" role="radio" title="Merah Delima" aria-label="Merah Delima"></button>
+          <button type="button" data-v="arang" role="radio" title="Arang" aria-label="Arang"></button>
+        </div>
+      </div>
+      <label class="set-row switch"><span>Animasi</span><input type="checkbox" id="setMotion" role="switch"><i aria-hidden="true"></i></label>
     </div>
-    <label class="set-row switch"><span>Animasi</span><input type="checkbox" id="setMotion"><i></i></label>
     <p class="drawer-note">Tetapan, simpanan dan sejarah disimpan dalam pelayar ini sahaja.</p>
   </div>
 </aside>
@@ -146,6 +152,10 @@
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v16" stroke="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
