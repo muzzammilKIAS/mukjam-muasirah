@@ -104,6 +104,7 @@ const E = [], byId = new Map(), roots = new Map(), rootsSpaced = new Map(), root
       p,
       nk: norm(r[1])
     };
+    e.nw = e.nk.split(/[\s/،,]+/).filter(Boolean);
     E.push(e);
     byId.set(e.id, e);
     (byBab[b] = byBab[b] || []).push(e);
@@ -266,16 +267,16 @@ function renderInlineFragment(str, click) {
     out += wrapWords(str.slice(last, m.index), click);
     if (m[1] != null) {
       const pgNum = enNum(m[1]);
-      out += `<a class="pg-mark" href="${pdfHref(pgNum)}" target="_blank" rel="noopener" title="Buka halaman cetak ${pgNum}">hlm. ${m[1]}</a>`;
+      out += `<a class="pg-mark" href="${pdfHref(pgNum)}" target="_blank" rel="noopener" title="Buka halaman cetak ${pgNum}" lang="ms">hlm. ${pgNum}</a>`;
     } else if (m[2] != null) {
       out += `<span class="ex">«${wrapWords(m[2], click)}»</span>`;
     } else if (m[3] != null) {
       const inner = stripH(m[3]).trim();
       const dom = DOMAIN_MAP.get(inner);
       if (dom) {
-        out += `<a class="dom-badge" href="#/bidang/${enc(dom.kod)}" title="${esc(dom.ar)} — ${esc(dom.ms)}">(${esc(m[3])}) <small>${esc(dom.ms)}</small></a>`;
+        out += `<a class="dom-inline" href="#/bidang/${enc(dom.kod)}" title="${esc(dom.ar)} · ${esc(dom.ms)}">(${esc(m[3])})</a>`;
       } else {
-        out += `<span style="color:var(--muted)">(${wrapWords(m[3], click)})</span>`;
+        out += `<span class="paren">(${wrapWords(m[3], click)})</span>`;
       }
     }
     last = m.index + m[0].length;
@@ -283,7 +284,7 @@ function renderInlineFragment(str, click) {
   out += wrapWords(str.slice(last), click);
   // Highlight morphological abbreviations (ج، مف، مؤ، مث، مذ)
   out = out.replace(/(^|[\s:،])(جج|ج|مف|مؤ|مث|مذ)(?=\s)/g, (full, pre, abbr) =>
-    `${pre}<abbr title="${esc(MORPH_ABBR[abbr] || abbr)}" style="color:var(--blue);font-weight:700;cursor:help">${abbr}</abbr>`
+    `${pre}<abbr class="morph" title="${esc(MORPH_ABBR[abbr] || abbr)}">${abbr}</abbr>`
   );
   return out;
 }
@@ -296,7 +297,7 @@ function renderRich(raw, click = true) {
   let m;
   while ((m = qRe.exec(s))) {
     out += renderWithCtx(s.slice(i, m.index), click);
-    out += `<span class="qr"><span class="badge">القرآن الكريم</span>﴿${wrapWords(m[1].trim(), click)}﴾</span>`;
+    out += `<span class="qr">﴿${wrapWords(m[1].trim(), click)}﴾</span>`;
     i = m.index + m[0].length;
   }
   out += renderWithCtx(s.slice(i), click);
@@ -310,7 +311,7 @@ function renderWithCtx(segment, click) {
   for (let k = 1; k < parts.length; k++) {
     const p = parts[k].trim();
     if (!p) continue;
-    html += `<span class="ctx-exp"><span class="ctx-mark">Ungkapan</span>° ${renderInlineFragment(p, click)}</span>`;
+    html += `<span class="ctx-exp"><span class="ctx-deg" aria-label="Ungkapan" title="Ungkapan konteks">°</span> ${renderInlineFragment(p, click)}</span>`;
   }
   return html;
 }
@@ -321,9 +322,9 @@ function renderSubEntry(text, click = true) {
   if (colonIdx > 0 && colonIdx < 90) {
     const subHw = s.slice(0, colonIdx).trim();
     const rest = s.slice(colonIdx + 1).trim();
-    return `<div class="sub-ent ar"><span class="sub-bullet">•</span><span class="sub-hw">${wrapWords(subHw, click)}</span>: ${renderRich(rest, click)}</div>`;
+    return `<div class="sub-ent" lang="ar"><span class="sub-bullet" aria-hidden="true">•</span><div><span class="sub-hw">${wrapWords(subHw, click)}</span>: ${renderRich(rest, click)}</div></div>`;
   }
-  return `<div class="sub-ent ar"><span class="sub-bullet">•</span>${renderRich(text, click)}</div>`;
+  return `<div class="sub-ent" lang="ar"><span class="sub-bullet" aria-hidden="true">•</span><div>${renderRich(text, click)}</div></div>`;
 }
 
 function firstMeaning(e) {
@@ -351,7 +352,7 @@ function searchWords(q, typeFilter = '', limit = 400) {
     if (typeFilter && e.jenis !== typeFilter) continue;
     if (!e.nk) continue;
     let sc = -1;
-    const words = e.nk.split(/[\s/،,]+/).filter(Boolean);
+    const words = e.nw;
     if (e.nk === n || words[0] === n) sc = withH && e.kb === q.trim() ? -1 : 0;
     else if (words.includes(n)) sc = 0.5;
     else if (e.nk.startsWith(n) || words.some(w => w.startsWith(n))) sc = 1 + (e.nk.length - n.length) / 50;
@@ -375,7 +376,7 @@ function lemmaGuess(q) {
   const ids = new Set();
   for (const w of out) {
     for (const e of E) {
-      if ((e.nk === w || e.nk.split(/[\s/]+/).includes(w)) && !ids.has(e.id)) {
+      if ((e.nk === w || e.nw.includes(w)) && !ids.has(e.id)) {
         ids.add(e.id);
         hits.push(e);
       }
@@ -411,7 +412,7 @@ function guessRoots(q) {
     const extra = w.length - k;
     let score = span * 2 + first + extra + (k < L.length ? 4 : 0) + weakSubs * 3;
     if (first === 0 && w.length >= 4 && 'متاينس'.includes(w[0])) score += 2;
-    if (roots.get(r).some(e => e.nk.split(/[\s/]+/).includes(w))) score -= 25;
+    if (roots.get(r).some(e => e.nw.includes(w))) score -= 25;
     out.push({ r, score, count });
   }
   out.sort((a, b) => a.score - b.score || b.count - a.count);
@@ -489,19 +490,6 @@ function speakArabic(text, btn) {
   window.speechSynthesis.speak(utter);
 }
 
-// ---------- Count-up Animation ----------
-function countUp(el, to, ms = 1100) {
-  if (!el) return;
-  if (!motionAllowed()) { el.textContent = fmt(to); return; }
-  const t0 = performance.now();
-  const step = t => {
-    const k = Math.min(1, (t - t0) / ms);
-    el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 4))));
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
 // ---------- Gold Star Confetti ----------
 function confetti(n = 55) {
   if (!motionAllowed()) return;
@@ -510,7 +498,9 @@ function confetti(n = 55) {
   cv.hidden = false;
   const cx = cv.getContext('2d');
   const W = cv.width = innerWidth * devicePixelRatio, Ht = cv.height = innerHeight * devicePixelRatio;
-  const cols = ['#C4A05A', '#F1DDA4', '#8E6A2E', '#172B4D', '#7B2334'];
+  const cs = getComputedStyle(document.documentElement);
+  const cols = ['--accent', '--rubric', '--gold', '--ink-2'].map(v => cs.getPropertyValue(v).trim()).filter(Boolean);
+  if (!cols.length) cols.push('#1F3A68');
   const P = Array.from({ length: n }, () => ({
     x: W / 2 + (Math.random() - .5) * W * .35,
     y: Ht * .32,
@@ -577,26 +567,25 @@ function setView(html, nav, activeBab = 0) {
 }
 
 const tile = e => `<a class="tile" href="#/entri/${e.id}">
-  <span class="id">hlm ${e.hlm}</span>
-  <span class="w ar">${headwordHTML(e.kb, e.a)}</span>
-  <span class="a ar">${e.aj ? esc(e.aj) : ''}</span>
+  <span class="w" lang="ar">${headwordHTML(e.kb, e.a)}</span>
+  <span class="t-foot"><span class="a" lang="ar">${e.aj ? esc(e.aj) : ''}</span><span class="id">hlm. ${e.hlm}</span></span>
 </a>`;
 
 function resCard(e, snip) {
   const sn = snip != null ? snip : esc(H(firstMeaning(e)).slice(0, 220));
   const domBadges = (e.doms || []).slice(0, 2).map(c => {
     const d = DOMAIN_MAP.get(c);
-    return d ? `<span class="tag" title="${esc(d.ms)}">(${esc(d.kod)})</span>` : '';
+    return d ? `<span class="tag" lang="ar" title="${esc(d.ms)}">${esc(d.kod)}</span>` : '';
   }).join('');
   return `<a class="res" href="#/entri/${e.id}">
-    <span class="w ar">${headwordHTML(e.kb, e.a)}</span>
+    <span class="w" lang="ar">${headwordHTML(e.kb, e.a)}</span>
     <span class="meta">
-      ${e.aj ? `<span class="tag ar">${esc(e.aj)}</span>` : ''}
-      <span class="tag">${esc(e.jenis)}</span>
+      ${e.aj ? `<span class="root" lang="ar">${esc(e.aj)}</span>` : ''}
+      <span class="tag" lang="ar">${esc(e.jenis)}</span>
       ${domBadges}
-      <span>Jld ${e.jilid} · hlm ${e.hlm}</span>
+      <span class="pg">jld. ${e.jilid}, hlm. ${e.hlm}</span>
     </span>
-    ${sn ? `<span class="snip ar">${sn}</span>` : ''}
+    ${sn ? `<span class="snip" lang="ar">${sn}</span>` : ''}
   </a>`;
 }
 
@@ -633,128 +622,109 @@ $('#pdfNextBtn')?.addEventListener('click', () => { if (curPdfPage < 3367) { cur
 pdfModal?.addEventListener('click', ev => { if (ev.target === pdfModal) closePdfModal(); });
 
 // ---------- Home View ----------
+const TF_OPTS = [['', 'Semua', 32300], ['فعل', 'Kata kerja', 10475], ['مفرد', 'Mufrad', 20070], ['جمع', 'Jamak', 1362], ['كلمة وظيفية', 'Kata tugas', 369]];
 function homeHTML(q, mode, tf) {
   const maxN = Math.max(...META.bab.map(b => b.n));
   const thumbs = META.bab.map((b, i) =>
-    `<a href="#/huruf/${b.bab}" title="حرف ${esc(b.nama)} · ${fmt(b.n)} entri" style="--p:${(b.n / maxN).toFixed(3)};--i:${i}"><b>${LETTERS[i]}</b><small>${fmt(b.n)}</small><i aria-hidden="true"></i></a>`
+    `<a href="#/huruf/${b.bab}" title="حرف ${esc(b.nama)} · ${fmt(b.n)} entri" style="--p:${(b.n / maxN).toFixed(3)}"><b lang="ar">${LETTERS[i]}</b><small>${fmt(b.n)}</small><i aria-hidden="true"></i></a>`
   ).join('');
-  const topDoms = [...(META.bidang || [])].sort((a, b) => b.n - a.n).slice(0, 8);
+  const topDoms = [...(META.bidang || [])].sort((a, b) => b.n - a.n).slice(0, 10);
   return `
-  <section class="masthead" aria-labelledby="home-title">
-    <div class="mast-top"><span><i class="status-dot"></i> Kamus Arab Kontemporari &amp; Turath · Dr. Ahmad Mukhtar 'Umar</span><span>EDISI DIGITAL INTERAKTIF · LUAR TALIAN</span></div>
-    <div class="hero-layout">
-      <div class="hero-copy">
-        <div class="eyebrow">MU'JAM AL-LUGHAH AL-'ARABIYYAH AL-MU'ASIRAH</div>
-        <h1 id="home-title">Khazanah bahasa,<br><em>ketepatan makna.</em></h1>
-        <p class="hero-description">32,300 kata masukan berbaris penuh, 5,778 akar kata, 10,064 istilah dalam 34 bidang ilmu, serta pautan terus ke halaman imbasan PDF cetakan asal.</p>
-        <p class="byline">Karya Dr. Ahmad Mukhtar 'Umar (ت ١٤٢٤هـ) · 'Alam al-Kutub, Kaherah</p>
+  <section class="title-page" aria-labelledby="home-title">
+    <p class="tp-kicker">Kamus bahasa Arab kontemporari</p>
+    <h1 id="home-title" class="tp-title" lang="ar">معجم اللغة العربية المعاصرة</h1>
+    <p class="tp-lat">Mu'jam al-Lughah al-'Arabiyyah al-Mu'asirah <span>·</span> Dr. Ahmad Mukhtar 'Umar <span>·</span> 'Alam al-Kutub, Kaherah</p>
+    <div class="search" role="search">
+      <label class="sr-only" for="q">Cari kata masukan, akar atau teks takrif</label>
+      <div class="search-box search-box-lg">
+        ${icon('i-search')}
+        <input id="q" type="search" dir="rtl" lang="ar" placeholder="ابحث عن كلمة أو جذر…" value="${esc(q)}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-describedby="search-help">
+        <button class="icon-btn" type="button" data-kbd title="Papan kekunci Arab" aria-label="Papan kekunci Arab">${icon('i-kbd')}</button>
+        <button class="search-submit" type="button" id="searchSubmit">Cari</button>
       </div>
-      <div class="hero-art">
-        <div class="seal-orbit orbit-one" aria-hidden="true"></div><div class="seal-orbit orbit-two" aria-hidden="true"></div>
-        <span class="seal-label">AKAR · SARAF · ISTILAH · IMBASAN</span>
-        <div class="title" lang="ar">معجم <span class="r">المعاصرة</span></div>
-        <span class="seal-caption">معجم اللغة العربية المعاصرة</span>
-        <a class="orbit-letter ol-one" href="#/huruf/18" lang="ar" aria-label="Teroka huruf ain">ع</a>
-        <a class="orbit-letter ol-two" href="#/huruf/23" lang="ar" aria-label="Teroka huruf lam">ل</a>
-        <a class="orbit-letter ol-three" href="#/huruf/24" lang="ar" aria-label="Teroka huruf mim">م</a>
-        <span class="art-star" aria-hidden="true">✧</span>
-      </div>
-    </div>
-    <div class="search-panel">
-      <div class="search">
-        <div class="search-heading"><label for="q">Cari kata masukan, akar kata, atau istilah bidang ilmu</label><span>Tekan <kbd>/</kbd> atau <kbd>⌘K</kbd> untuk mencari</span></div>
-        <div class="search-box">
-          ${icon('i-search')}
-          <input id="q" dir="rtl" lang="ar" placeholder="ابحث عن كلمة أو جذر أو مصطلح…" value="${esc(q)}" autocomplete="off" spellcheck="false" aria-describedby="search-help">
-          <button class="icon-btn" data-kbd title="Papan kekunci Arab" aria-label="Papan kekunci Arab">${icon('i-kbd')}</button>
-          <button class="search-submit" id="searchSubmit">Cari ${icon('i-right')}</button>
-        </div>
-        <div class="search-bottom">
-          <div class="modes" role="group" aria-label="Jenis carian">
-            <button class="chip ${mode === 'pintar' ? 'on' : ''}" aria-pressed="${mode === 'pintar'}" data-mode="pintar">Kata &amp; Akar</button>
-            <button class="chip ${mode === 'teks' ? 'on' : ''}" aria-pressed="${mode === 'teks'}" data-mode="teks">Teks Penuh</button>
-          </div>
-          <div class="search-examples" id="search-help">
-            <span>Cuba:</span>
-            ${['علم', 'مستشفى', 'حاسوب', 'استغفار', 'مأزق'].map(w => `<button data-query="${w}" lang="ar">${w}</button>`).join('')}
-          </div>
+      <div class="search-opts">
+        <div class="seg" role="group" aria-label="Jenis carian">
+          <button type="button" class="${mode === 'pintar' ? 'on' : ''}" aria-pressed="${mode === 'pintar'}" data-mode="pintar">Kata &amp; akar</button>
+          <button type="button" class="${mode === 'teks' ? 'on' : ''}" aria-pressed="${mode === 'teks'}" data-mode="teks">Teks penuh</button>
         </div>
         <div class="type-filters" role="group" aria-label="Tapis jenis kata">
-          <span class="tf-lbl">Tapis:</span>
-          <button class="chip ${!tf ? 'on' : ''}" data-tf="">Semua (32,300)</button>
-          <button class="chip ${tf === 'فعل' ? 'on' : ''}" data-tf="فعل">Kata Kerja · أفعال (10,475)</button>
-          <button class="chip ${tf === 'مفرد' ? 'on' : ''}" data-tf="مفرد">Mufrad (20,070)</button>
-          <button class="chip ${tf === 'جمع' ? 'on' : ''}" data-tf="جمع">Jamak (1,362)</button>
-          <button class="chip ${tf === 'كلمة وظيفية' ? 'on' : ''}" data-tf="كلمة وظيفية">Kata Tugas (369)</button>
+          ${TF_OPTS.map(([k, lbl, n]) => `<button type="button" class="chip ${tf === k ? 'on' : ''}" aria-pressed="${tf === k}" data-tf="${k}" title="${fmt(n)} entri">${lbl}</button>`).join('')}
         </div>
       </div>
+      <p class="search-examples" id="search-help"><span>Contoh</span>
+        ${['علم', 'مستشفى', 'حاسوب', 'استغفار', 'مأزق'].map(w => `<button type="button" data-query="${w}" lang="ar">${w}</button>`).join('')}
+        <span class="search-keys">Tekan <kbd>/</kbd> untuk mencari dari mana-mana halaman</span>
+      </p>
     </div>
-    <div class="hero-footer">
-      <div><b data-count="${META.jumlah}">${fmt(META.jumlah)}</b><span>entri kamus</span></div><i></i>
-      <div><b data-count="${roots.size}">${fmt(roots.size)}</b><span>akar kata</span></div><i></i>
-      <div><b data-count="34">34</b><span>bidang ilmu</span></div><i></i>
-      <div><b data-count="2523">2,523</b><span>halaman PDF</span></div>
-      <span class="hero-offline">${icon('i-scroll')} Pautan terus ke imbasan PDF asal</span>
-    </div>
+    <dl class="tp-facts">
+      <div><dt>Kata masukan</dt><dd>${fmt(META.jumlah)}</dd></div>
+      <div><dt>Akar</dt><dd>${fmt(roots.size)}</dd></div>
+      <div><dt>Bidang ilmu</dt><dd>34</dd></div>
+      <div><dt>Halaman cetak</dt><dd>2,523</dd></div>
+    </dl>
   </section>
-  <div id="results" aria-live="polite" aria-busy="false"></div>
+  <div id="results" aria-live="polite"></div>
   <div id="homeCards">
-    <section class="section alphabet-section">
-      <div class="section-head">
-        <div><div class="eyebrow">28 BAB HURUF HIJAIYAH</div><h2>Susunan Akar &amp; Kata Masukan</h2></div>
-        <a class="link" href="#/huruf">Teroka semua bab ${icon('i-right')}</a>
-      </div>
+    <section class="section">
+      <header class="section-head">
+        <h2>Indeks huruf</h2>
+        <a class="link" href="#/huruf">Semua bab ${icon('i-right')}</a>
+      </header>
       <nav class="thumbs" aria-label="Indeks huruf">${thumbs}</nav>
     </section>
 
-    <section class="section discovery-grid">
-      <article class="daily-card">
-        <div class="card-kicker">${icon('i-spark')} <h2>Kata hari ini</h2><button type="button" class="wotd-refresh" id="wotdNext" title="Papar kata pilihan lain">${icon('i-refresh')} Kata lain</button></div>
-        <div id="wotdBody"><div class="skeleton"></div><div class="skeleton"></div></div>
-      </article>
-      <div class="explore-stack">
-        <article class="roots-panel">
-          <div class="card-kicker">${icon('i-tree')} <h2>Buruj Akar Kata</h2></div>
-          <p>Setiap akar membuka rangkaian kata kerja, masdar, sifat dan istilah moden dalam peta interaktif.</p>
+    <div class="section home-pair">
+      <section class="daily" aria-labelledby="wotd-title">
+        <header class="section-head">
+          <h2 id="wotd-title">Kata hari ini</h2>
+          <button type="button" class="link" id="wotdNext">${icon('i-refresh')} Kata lain</button>
+        </header>
+        <div id="wotdBody"><div class="skeleton"></div><div class="skeleton short"></div></div>
+      </section>
+      <div class="home-aside">
+        <section aria-labelledby="roots-title">
+          <header class="section-head">
+            <h2 id="roots-title">Akar terpilih</h2>
+            <a class="link" href="#/akar">${fmt(roots.size)} akar ${icon('i-right')}</a>
+          </header>
+          <p class="muted">Setiap akar membuka peta kata terbitannya: kata kerja, masdar, sifat dan istilah.</p>
           <div class="mini-roots" id="miniRoots"></div>
-          <a class="link" href="#/akar">Teroka 5,778 akar kata ${icon('i-right')}</a>
-        </article>
-        <a class="quiz-teaser" href="#/uji">
-          <span class="quiz-symbol">${icon('i-spark')}</span>
-          <div>
-            <div class="eyebrow">UJI PENGUASAAN KOSA KATA ARAB</div>
-            <h3>Cabaran 10 Soalan Mu'asirah</h3>
-            <p>Tiga mod kuiz: Takrif → Kata, Kata → Takrif, dan Istilah Bidang Ilmu.</p>
-          </div>
-          <span class="teaser-arrow">${icon('i-right')}</span>
+        </section>
+        <a class="row-link" href="#/uji">
+          <span><b>Uji diri</b><small>10 soalan · takrif, kata dan bidang ilmu</small></span>
+          ${icon('i-right')}
+        </a>
+        <a class="row-link" href="#/entri/${randomEntry().id}" data-rand>
+          <span><b>Kata rawak</b><small>Buka mana-mana entri daripada ${fmt(META.jumlah)}</small></span>
+          ${icon('i-right')}
         </a>
       </div>
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <div><div class="eyebrow">10,064 ISTILAH DALAM 34 DISIPLIN</div><h2>Teroka Mengikut Bidang Ilmu</h2></div>
-        <a class="link" href="#/bidang">Lihat semua 34 bidang ${icon('i-right')}</a>
-      </div>
-      <div class="domain-grid">
-        ${topDoms.map(d => `<a class="domain-card" href="#/bidang/${enc(d.kod)}">
-          <div>
-            <div class="domain-card-top"><span class="d-ar" lang="ar">${esc(d.ar)}</span><span class="d-kod" lang="ar">(${esc(d.kod)})</span></div>
-            <div class="d-ms">${esc(d.ms)}</div>
-          </div>
-          <div class="d-cnt"><span><b>${fmt(d.n)}</b> entri beristilah</span><span>Teroka →</span></div>
-        </a>`).join('')}
-      </div>
-    </section>
-
-    <div class="discovery-bar">
-      <div>${icon('i-dice')}<span>Teroka secara rawak daripada 32,300 entri kamus.</span></div>
-      <a class="btn" href="#/entri/${randomEntry().id}" data-rand>Temukan kata rawak ${icon('i-right')}</a>
     </div>
 
-    ${HIST.length ? `<section class="section"><div class="section-head"><div><div class="eyebrow">SAMBUNG PENEROKAAN</div><h2>Jejak bacaan anda</h2></div><a class="link" href="#/simpanan?t=hist">Lihat sejarah ${icon('i-right')}</a></div><div class="tiles">${HIST.slice(0, 8).map(id => byId.get(id)).filter(Boolean).map(tile).join('')}</div></section>` : ''}
+    <section class="section">
+      <header class="section-head">
+        <h2>Bidang ilmu</h2>
+        <a class="link" href="#/bidang">Semua 34 bidang ${icon('i-right')}</a>
+      </header>
+      <div class="dom-list">
+        ${topDoms.map(d => domRow(d)).join('')}
+      </div>
+    </section>
+
+    ${HIST.length ? `<section class="section">
+      <header class="section-head"><h2>Baru dibaca</h2><a class="link" href="#/simpanan?t=hist">Sejarah ${icon('i-right')}</a></header>
+      <div class="tiles">${HIST.slice(0, 8).map(id => byId.get(id)).filter(Boolean).map(tile).join('')}</div>
+    </section>` : ''}
   </div>`;
 }
+
+const domRow = (d, maxN) => `<a class="dom-row" href="#/bidang/${enc(d.kod)}">
+  <span class="dr-kod" lang="ar">(${esc(d.kod)})</span>
+  <span class="dr-ar" lang="ar">${esc(d.ar)}</span>
+  <span class="dr-ms">${esc(d.ms)}</span>
+  <span class="dr-n">${fmt(d.n)}</span>
+  ${maxN ? `<i class="dr-bar" style="--p:${(d.n / maxN).toFixed(3)}" aria-hidden="true"></i>` : ''}
+</a>`;
 
 function topRoots(n, seed) {
   const r = rng(seed);
@@ -765,6 +735,9 @@ function topRoots(n, seed) {
 }
 
 let searchSeq = 0;
+const curMode = () => $('[data-mode].on')?.dataset.mode || 'pintar';
+const curTf = () => $('[data-tf].on')?.dataset.tf || '';
+function pagerHTML(left) { return left > 0 ? `<div class="pager"><button type="button" class="btn" id="more">Papar ${fmt(Math.min(60, left))} lagi <small>(${fmt(left)} berbaki)</small></button></div>` : ''; }
 async function runSearch(q, mode, tf = '') {
   const box = $('#results');
   if (!box) return;
@@ -772,19 +745,18 @@ async function runSearch(q, mode, tf = '') {
   const my = ++searchSeq;
   if (!norm(q) && !tf) {
     box.innerHTML = '';
-    if (cards) cards.style.display = '';
+    if (cards) cards.hidden = false;
     return;
   }
-  if (cards) cards.style.display = 'none';
+  if (cards) cards.hidden = true;
 
-  // If only type filter is selected without query
+  // Hanya tapis jenis kata, tanpa kata carian
   if (!norm(q) && tf) {
     const list = E.filter(e => e.jenis === tf);
     const SHOW = 60;
     const drawTf = k => {
-      box.innerHTML = `<div class="res-meta"><span><b>${fmt(list.length)}</b> kata masukan jenis «${esc(POS_INFO[tf]?.ms || tf)}»</span></div>
-        <div class="results">${list.slice(0, k).map(e => resCard(e)).join('')}</div>
-        ${list.length > k ? `<div class="pager"><button class="btn" id="more">Papar lagi (${fmt(list.length - k)})</button></div>` : ''}`;
+      box.innerHTML = `<div class="res-meta"><span><b>${fmt(list.length)}</b> kata masukan · ${esc(POS_INFO[tf]?.ms || tf)}</span></div>
+        <div class="results">${list.slice(0, k).map(e => resCard(e)).join('')}</div>${pagerHTML(list.length - k)}`;
       const m = $('#more');
       if (m) m.onclick = () => drawTf(k + SHOW);
     };
@@ -793,14 +765,14 @@ async function runSearch(q, mode, tf = '') {
   }
 
   if (mode === 'teks') {
-    if (norm(q).length < 2) { box.innerHTML = `<div class="empty">Taip sekurang-kurangnya 2 huruf untuk carian teks penuh.</div>`; return; }
-    box.innerHTML = `<div class="res-meta"><span>Memuat seluruh teks kamus… <b id="ldp">${loadedCount}</b>/28 bab</span></div><div class="skeleton"></div>`;
-    await ensureAll(n => { const el = $('#ldp'); if (el) el.textContent = n; });
+    if (norm(q).length < 2) { box.innerHTML = `<div class="empty"><p>Taip sekurang-kurangnya 2 huruf untuk mencari dalam teks takrif.</p></div>`; return; }
+    if (loadedCount < 28) box.innerHTML = `<div class="res-meta"><span>Memuat teks kamus <b id="ldp">${loadedCount}</b> / 28 bab</span></div><div class="loadbar"><i id="ldbar" style="width:${(loadedCount / 28 * 100).toFixed(0)}%"></i></div>`;
+    await ensureAll(n => { const el = $('#ldp'), bar = $('#ldbar'); if (el) el.textContent = n; if (bar) bar.style.width = (n / 28 * 100).toFixed(0) + '%'; });
     if (my !== searchSeq) return;
     const { list, total } = await searchText(q, tf);
     if (my !== searchSeq) return;
-    box.innerHTML = total ? `<div class="res-meta"><span><b>${fmt(total)}</b> entri mengandungi «${esc(stripH(q))}»${tf ? ` (${esc(tf)})` : ''}</span>${total > list.length ? `<span>Papar ${list.length} pertama</span>` : ''}</div><div class="results">${list.map(r => resCard(r.e, r.snip)).join('')}</div>`
-      : `<div class="empty"><div class="big">؟</div><p>Tiada teks yang mengandungi «${esc(q)}».</p></div>`;
+    box.innerHTML = total ? `<div class="res-meta"><span><b>${fmt(total)}</b> entri mengandungi <span lang="ar">«${esc(stripH(q))}»</span>${tf ? ` · ${esc(POS_INFO[tf]?.ms || tf)}` : ''}</span>${total > list.length ? `<span>${fmt(list.length)} yang pertama dipaparkan</span>` : ''}</div><div class="results">${list.map(r => resCard(r.e, r.snip)).join('')}</div>`
+      : `<div class="empty"><p>Tiada takrif yang mengandungi <span lang="ar">«${esc(q)}»</span>.</p></div>`;
     return;
   }
 
@@ -814,7 +786,7 @@ async function runSearch(q, mode, tf = '') {
   }
   const guessedRoots = !rootKey ? guessRoots(q) : [];
 
-  // Load chapter text for top displayed results so snippets appear immediately
+  // Muat teks bab bagi hasil teratas supaya petikan takrif terus kelihatan
   const neededBabs = [...new Set(list.slice(0, 24).map(e => e.b))].filter(b => !MJ.bab[b]);
   if (neededBabs.length) {
     await Promise.all(neededBabs.map(b => load('bab', b).catch(() => null)));
@@ -822,20 +794,20 @@ async function runSearch(q, mode, tf = '') {
   }
 
   const rc = rootKey ? `<a class="rootcard" href="#/akar/${enc(rootKey)}">
-    <span class="rl ar">${esc(rootsSpaced.get(rootKey) || [...rootKey].join(' '))}</span>
-    <span><b>Keluarga Akar «${esc(rootsSpaced.get(rootKey) || rootKey)}»</b><p>${roots.get(rootKey).length} kata masukan daripada akar ini</p></span>
-    <span class="go">Buka peta akar →</span>
+    <span class="rl" lang="ar">${esc(rootsSpaced.get(rootKey) || [...rootKey].join(' '))}</span>
+    <span class="rc-txt"><b>Keluarga akar</b><small>${fmt(roots.get(rootKey).length)} kata masukan daripada akar ini</small></span>
+    <span class="go">Buka peta akar ${icon('i-right')}</span>
   </a>` : '';
 
-  const grHTML = guessedRoots.length ? `<div class="subfilter" style="margin:18px 0 8px;align-items:center;direction:ltr">
-    <span style="font:500 12.5px var(--ui);color:var(--muted);margin-right:6px"><bdi>Kemungkinan akar bagi</bdi> <span lang="ar" dir="rtl">«${esc(q.trim())}»</span>:</span>
-    ${guessedRoots.map(r => `<a class="chip" href="#/akar/${enc(r)}" dir="rtl"><b lang="ar">${esc(rootsSpaced.get(r) || r)}</b> <span class="n" dir="ltr">(${roots.get(r).length})</span></a>`).join('')}
+  const grHTML = guessedRoots.length ? `<div class="guess">
+    <span class="guess-lbl">Kemungkinan akar bagi <span lang="ar">«${esc(q.trim())}»</span></span>
+    ${guessedRoots.map(r => `<a class="chip" href="#/akar/${enc(r)}"><b lang="ar">${esc(rootsSpaced.get(r) || r)}</b><span class="n">${roots.get(r).length}</span></a>`).join('')}
   </div>` : '';
 
   const SHOW = 60;
   const draw = k => {
-    box.innerHTML = (rc || grHTML || list.length) ? `${rc}${grHTML}<div class="res-meta"><span>${guess ? 'Tiada padanan tepat. Cadangan kata dasar:' : `<b>${fmt(list.length)}</b>${list.length >= 400 ? '+' : ''} kata masukan`}</span><button class="link" style="background:none;border:0" data-mode="teks">Cari «${esc(q.trim())}» dalam teks penuh →</button></div><div class="results">${list.slice(0, k).map(e => resCard(e)).join('')}</div>${list.length > k ? `<div class="pager"><button class="btn" id="more">Papar lagi (${list.length - k})</button></div>` : ''}`
-      : `<div class="empty"><div class="big">؟</div><p>Tiada kata masukan «${esc(q)}».</p><p><button class="btn primary" data-mode="teks">Cari dalam teks penuh</button></p></div>`;
+    box.innerHTML = (rc || grHTML || list.length) ? `${rc}${grHTML}<div class="res-meta"><span>${guess ? 'Tiada padanan tepat. Kata dasar yang hampir:' : list.length ? `<b>${fmt(list.length)}${list.length >= 400 ? '+' : ''}</b> kata masukan` : 'Tiada kata masukan sepadan'}</span><button type="button" class="link" data-mode="teks">Cari dalam teks takrif ${icon('i-right')}</button></div><div class="results">${list.slice(0, k).map(e => resCard(e)).join('')}</div>${pagerHTML(list.length - k)}`
+      : `<div class="empty"><p>Tiada kata masukan <span lang="ar">«${esc(q)}»</span>.</p><p><button type="button" class="btn primary" data-mode="teks">Cari dalam teks takrif</button></p></div>`;
     const m = $('#more');
     if (m) m.onclick = () => draw(k + SHOW);
   };
@@ -848,30 +820,29 @@ async function renderHome(params) {
   const input = $('#q');
   let t;
   const syncUrlAndSearch = () => {
-    const m = $('.chip.on[data-mode]')?.dataset.mode || 'pintar';
-    const curTf = $('.chip.on[data-tf]')?.dataset.tf || '';
+    const m = curMode(), f = curTf();
     const sp = new URLSearchParams();
     if (input.value.trim()) sp.set('q', input.value.trim());
     if (m !== 'pintar') sp.set('m', m);
-    if (curTf) sp.set('tf', curTf);
+    if (f) sp.set('tf', f);
     const qs = sp.toString();
-    history.replaceState(null, '', '#/' + (qs ? `?${qs}` : ''));
-    runSearch(input.value, m, curTf);
+    try { history.replaceState(null, '', '#/' + (qs ? `?${qs}` : '')); } catch (_) { /* sesetengah pelayar menolak ini pada file:// */ }
+    runSearch(input.value, m, f);
   };
+  renderHome.sync = syncUrlAndSearch;
   input.addEventListener('input', () => {
     clearTimeout(t);
-    t = setTimeout(() => { if (input.isConnected) syncUrlAndSearch(); }, 150);
+    t = setTimeout(() => { if (input.isConnected) syncUrlAndSearch(); }, curMode() === 'teks' ? 220 : 90);
   });
   view.addEventListener('click', homeClicks);
   if (q || tf) runSearch(q, mode, tf);
-  $('#miniRoots').innerHTML = topRoots(6, Date.now() / 6e4 | 0).map(([r, l]) => `<a href="#/akar/${enc(r)}" title="${l.length} kata">${esc(rootsSpaced.get(r) || r)}</a>`).join('');
+  $('#miniRoots').innerHTML = topRoots(8, Date.now() / 6e4 | 0).map(([r, l]) => `<a href="#/akar/${enc(r)}" title="${l.length} kata"><span lang="ar">${esc(rootsSpaced.get(r) || r)}</span><small>${l.length}</small></a>`).join('');
   $('#searchSubmit').onclick = () => {
     if (!input.value.trim()) { input.focus(); return; }
     syncUrlAndSearch();
-    $('#results').scrollIntoView({ behavior: document.body.classList.contains('no-motion') ? 'auto' : 'smooth', block: 'start' });
+    $('#results').scrollIntoView({ behavior: motionAllowed() ? 'smooth' : 'auto', block: 'start' });
   };
-  input.addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#searchSubmit').click(); });
-  $$('.hero-footer [data-count]').forEach(el => countUp(el, +el.dataset.count, 1050));
+  input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#searchSubmit').click(); } });
   $('#wotdNext')?.addEventListener('click', () => wordOfDay(true));
   wordOfDay(false);
 }
@@ -886,19 +857,14 @@ function homeClicks(ev) {
   }
   const b = ev.target.closest('[data-mode]');
   if (b && view.contains(b)) {
-    $$('.chip[data-mode]').forEach(c => { c.classList.toggle('on', c.dataset.mode === b.dataset.mode); c.setAttribute('aria-pressed', c.dataset.mode === b.dataset.mode); });
-    const q = $('#q')?.value || '';
-    const m = b.dataset.mode;
-    const tf = $('.chip.on[data-tf]')?.dataset.tf || '';
-    runSearch(q, m, tf);
+    $$('.seg [data-mode]').forEach(c => { const on = c.dataset.mode === b.dataset.mode; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
+    renderHome.sync ? renderHome.sync() : runSearch($('#q')?.value || '', b.dataset.mode, curTf());
     return;
   }
   const tfBtn = ev.target.closest('[data-tf]');
   if (tfBtn && view.contains(tfBtn)) {
-    $$('.chip[data-tf]').forEach(c => c.classList.toggle('on', c.dataset.tf === tfBtn.dataset.tf));
-    const q = $('#q')?.value || '';
-    const m = $('.chip.on[data-mode]')?.dataset.mode || 'pintar';
-    runSearch(q, m, tfBtn.dataset.tf);
+    $$('[data-tf]').forEach(c => { const on = c === tfBtn; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
+    renderHome.sync ? renderHome.sync() : runSearch($('#q')?.value || '', curMode(), tfBtn.dataset.tf);
     return;
   }
   const rnd = ev.target.closest('[data-rand]');
@@ -921,32 +887,31 @@ async function wordOfDay(next = false) {
   if (!box) return;
   const d = new Date().toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' });
   const senses = p.items.filter(x => x.type === 'sense' || x.type === 'plain').slice(0, 2);
-  box.innerHTML = `<div class="wotd-fade">
-  <div class="wotd-head">
-    <a class="wotd-hw" href="#/entri/${e.id}">${esc(H(p.head))}</a>
-    ${e.aj ? `<a class="wotd-root" href="#/akar/${enc(e.a)}">[${esc(e.aj)}]</a>` : ''}
-    <span class="pos-badge">${esc(e.jenis)}</span>
-    <span class="wotd-date">${d}</span>
-  </div>
-  <ol class="wotd-senses">${senses.map((s, i) => `<li>${senses.length > 1 ? `<b>${arNum(i + 1)}.</b> ` : ''}${renderRich(s.text, false)}</li>`).join('')}</ol>
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+  box.innerHTML = `<article class="specimen">
+    <div class="sp-top">
+      <span class="sp-date">${wotdStep ? 'Pilihan lain' : d}</span>
+      <span class="sp-meta">${esc(e.jenis)} · jld. ${e.jilid}, hlm. ${e.hlm}</span>
+    </div>
+    <a class="sp-hw" lang="ar" href="#/entri/${e.id}">${esc(H(p.head))}</a>
+    ${e.aj ? `<a class="sp-root" lang="ar" href="#/akar/${enc(e.a)}">${esc(e.aj)}</a>` : ''}
+    <ol class="sp-senses" lang="ar">${senses.map((s, i) => `<li>${senses.length > 1 ? `<b>${arNum(i + 1)}</b>` : ''}<span>${renderRich(s.text, false)}</span></li>`).join('')}</ol>
     <a class="link" href="#/entri/${e.id}">Baca entri penuh ${icon('i-right')}</a>
-    <span style="font-size:12px;color:var(--muted)">Jilid ${e.jilid} · Halaman ${e.hlm}</span>
-  </div></div>`;
+  </article>`;
 }
 
 // ---------- Letters Views ----------
+function pageHead(kicker, title, sub = '', extra = '') {
+  return `<header class="page-intro">${kicker ? `<p class="kicker">${kicker}</p>` : ''}<h1 class="h-disp">${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}${extra}</header>`;
+}
+
 function renderLetters() {
   const max = Math.max(...META.bab.map(b => b.n));
-  setView(`<div class="eyebrow">28 BAB HURUF HIJAIYAH</div>
-  <h1 class="h-disp">Semak Mengikut Huruf</h1>
-  <p class="sub">Mu'jam al-Lughah al-'Arabiyyah al-Mu'asirah disusun mengikut urutan akar kata (الألفبائي الجذري). Pilih satu huruf untuk meneroka semua kata masukan dan akarnya.</p>
-  <div class="divider"></div>
-  <div class="letters">${META.bab.map((b, i) => `<a class="letter-card" href="#/huruf/${b.bab}" data-l="${LETTERS[i]}" style="animation-delay:${i * 20}ms">
-    <div class="l">${LETTERS[i]}</div>
-    <div class="nm">حرف ${esc(b.nama)}</div>
-    <div class="ct">${fmt(b.n)} entri</div>
-    <div class="bar"><i style="width:${(100 * b.n / max).toFixed(1)}%"></i></div>
+  setView(`${pageHead('28 bab', 'Huruf', 'Kamus ini disusun mengikut akar kata (الترتيب الجذري). Pilih huruf pertama akar untuk melihat semua kata masukannya.')}
+  <div class="letters">${META.bab.map((b, i) => `<a class="letter-card" href="#/huruf/${b.bab}">
+    <span class="l" lang="ar">${LETTERS[i]}</span>
+    <span class="nm" lang="ar">حرف ${esc(b.nama)}</span>
+    <span class="ct">${fmt(b.n)} entri</span>
+    <span class="bar" aria-hidden="true"><i style="width:${(100 * b.n / max).toFixed(1)}%"></i></span>
   </a>`).join('')}</div>`, 'huruf');
 }
 
@@ -966,30 +931,39 @@ function renderLetter(b, params) {
   if (tf) shown = shown.filter(e => e.jenis === tf);
   const L = LETTERS[b - 1];
   const minHlm = words[0]?.hlm || 1, maxHlm = words[words.length - 1]?.hlm || 1;
+  const prevB = b > 1 ? b - 1 : 0, nextB = b < 28 ? b + 1 : 0;
 
-  setView(`<div class="crumbs"><a href="#/huruf">Huruf</a> › <span>حرف ${esc(info.nama)}</span></div>
-  <div class="page-head">
-    <div class="giant ar" data-l="${L}">${L}</div>
+  setView(`<nav class="crumbs" aria-label="Jejak"><a href="#/huruf">Huruf</a><span aria-hidden="true">/</span><span lang="ar">حرف ${esc(info.nama)}</span></nav>
+  <header class="letter-head">
+    <div class="giant" lang="ar" aria-hidden="true">${L}</div>
     <div>
-      <div class="eyebrow">Bab ${b} daripada 28 · Halaman Cetak ${minHlm}–${maxHlm}</div>
-      <h1 class="h-disp ar" style="text-align:left">حرف ${esc(info.nama)}</h1>
-      <p class="sub">${fmt(words.length)} kata masukan · <a class="link" href="${pdfHref(minHlm)}" target="_blank" rel="noopener">Buka PDF hlm. ${minHlm} ↗</a></p>
+      <p class="kicker">Bab ${b} daripada 28 · halaman cetak ${minHlm}–${maxHlm}</p>
+      <h1 class="h-disp" lang="ar">حرف ${esc(info.nama)}</h1>
+      <p class="sub">${fmt(words.length)} kata masukan · <a class="link" href="${pdfHref(minHlm)}" target="_blank" rel="noopener">Buka PDF hlm. ${minHlm} ${icon('i-ext')}</a></p>
+    </div>
+    <div class="lh-nav">
+      ${nextB ? `<a class="icon-btn" href="#/huruf/${nextB}" title="Huruf seterusnya" aria-label="Huruf seterusnya: ${esc(META.bab[nextB - 1].nama)}">${icon('i-left')}<span lang="ar">${LETTERS[nextB - 1]}</span></a>` : ''}
+      ${prevB ? `<a class="icon-btn" href="#/huruf/${prevB}" title="Huruf sebelumnya" aria-label="Huruf sebelumnya: ${esc(META.bab[prevB - 1].nama)}"><span lang="ar">${LETTERS[prevB - 1]}</span>${icon('i-right')}</a>` : ''}
+    </div>
+  </header>
+  <div class="filter-bar">
+    <div class="fb-row"><span class="fb-lbl">Huruf kedua akar</span>
+      <div class="subfilter" lang="ar">
+        <a class="chip ${h2 ? '' : 'on'}" href="#/huruf/${b}${tf ? `?tf=${enc(tf)}` : ''}">الكل <span class="n">${fmt(words.length)}</span></a>
+        ${[...second.entries()].sort((a, c) => LETTERS.indexOf(a[0]) - LETTERS.indexOf(c[0])).map(([c, n]) =>
+          `<a class="chip ${h2 === c ? 'on' : ''}" href="#/huruf/${b}?h2=${enc(c)}${tf ? `&tf=${enc(tf)}` : ''}">${L}${c} <span class="n">${n}</span></a>`
+        ).join('')}
+      </div>
+    </div>
+    <div class="fb-row"><span class="fb-lbl">Jenis kata</span>
+      <div class="subfilter">
+        ${TF_OPTS.map(([k, lbl]) => `<a class="chip ${tf === k ? 'on' : ''}" href="#/huruf/${b}?${h2 ? `h2=${enc(h2)}&` : ''}${k ? `tf=${enc(k)}` : ''}">${lbl}</a>`).join('')}
+      </div>
     </div>
   </div>
-  <div class="eyebrow" style="margin-top:10px">Tapis ikut huruf kedua akar</div>
-  <div class="subfilter">
-    <a class="chip ${h2 ? '' : 'on'}" href="#/huruf/${b}${tf ? `?tf=${enc(tf)}` : ''}">الكل <span class="n">${fmt(words.length)}</span></a>
-    ${[...second.entries()].sort((a, c) => LETTERS.indexOf(a[0]) - LETTERS.indexOf(c[0])).map(([c, n]) =>
-      `<a class="chip ${h2 === c ? 'on' : ''}" href="#/huruf/${b}?h2=${enc(c)}${tf ? `&tf=${enc(tf)}` : ''}">${L}${c} <span class="n">${n}</span></a>`
-    ).join('')}
-  </div>
-  <div class="subfilter" style="margin-top:-10px">
-    ${[['', 'Semua Jenis'], ['فعل', 'الأفعال (Kata Kerja)'], ['مفرد', 'المفرد'], ['جمع', 'الجمع'], ['كلمة وظيفية', 'الكلمات الوظيفية']].map(([k, lbl]) =>
-      `<a class="chip ${tf === k ? 'on' : ''}" href="#/huruf/${b}?${h2 ? `h2=${enc(h2)}&` : ''}${k ? `tf=${enc(k)}` : ''}" style="font-size:13px">${lbl}</a>`
-    ).join('')}
-  </div>
-  <div class="tiles" id="tiles"></div><div class="sentinel" id="sent"></div>`, 'huruf', b);
-  infinite($('#tiles'), $('#sent'), shown, tile, 150);
+  <p class="res-meta"><span><b>${fmt(shown.length)}</b> kata masukan</span></p>
+  ${shown.length ? '<div class="tiles" id="tiles"></div><div class="sentinel" id="sent"></div>' : '<div class="empty"><p>Tiada kata masukan untuk tapisan ini.</p></div>'}`, 'huruf', b);
+  if (shown.length) infinite($('#tiles'), $('#sent'), shown, tile, 150);
 }
 
 function infinite(box, sent, list, fn, step) {
@@ -1015,14 +989,14 @@ async function renderEntry(id, soft = false) {
   const L = LETTERS[e.b - 1];
   const dir = navDir;
   navDir = '';
+  const crumbs = `<nav class="crumbs" aria-label="Jejak"><a href="#/huruf">Huruf</a><span aria-hidden="true">/</span><a href="#/huruf/${e.b}" lang="ar">حرف ${esc(META.bab[e.b - 1].nama)}</a>${e.a ? `<span aria-hidden="true">/</span><a href="#/akar/${enc(e.a)}">Akar <span lang="ar">${esc(e.aj)}</span></a>` : ''}</nav>`;
   if (!soft) {
-    setView(`<div class="crumbs"><a href="#/huruf">Huruf</a> › <a href="#/huruf/${e.b}">حرف ${esc(META.bab[e.b - 1].nama)}</a> › <span>${e.id}</span></div>
-      <div class="entry-hero"><div class="hw-row"><div class="chips"></div><h1 class="hw ar">${headwordHTML(e.kb, e.a)}</h1></div></div>
-      <div class="skeleton"></div><div class="skeleton"></div>`, 'none', e.b);
+    setView(`${crumbs}<div class="entry-wrap"><article><header class="entry-hero"><h1 class="hw" lang="ar">${headwordHTML(e.kb, e.a)}</h1></header>
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton short"></div></article></div>`, 'none', e.b);
   }
   let t;
   try { t = (await load('bab', e.b))[e.p]; }
-  catch (err) { view.insertAdjacentHTML('beforeend', `<div class="empty">${esc(err.message)}</div>`); return; }
+  catch (err) { view.insertAdjacentHTML('beforeend', `<div class="empty"><p>${esc(err.message)}</p></div>`); return; }
   if (location.hash !== '#/entri/' + id) return;
 
   const p = parseEntry(e, t);
@@ -1033,101 +1007,87 @@ async function renderEntry(id, soft = false) {
 
   const itemsHTML = p.items.map(it => {
     if (it.type === 'sense') {
-      return `<div class="sense"><span class="num">${esc(it.num)}</span><div class="body ar">${renderRich(it.text)}</div></div>`;
+      return `<div class="sense"><span class="num" lang="ar">${esc(it.num)}</span><div class="body" lang="ar">${renderRich(it.text)}</div></div>`;
     } else if (it.type === 'sub') {
       return renderSubEntry(it.text);
     } else if (it.type === 'ctx') {
-      return `<div class="ctx-exp ar"><span class="ctx-mark">Ungkapan Konteks</span>° ${renderRich(it.text)}</div>`;
-    } else {
-      return `<div class="sense" style="grid-template-columns:1fr"><div class="body ar">${renderRich(it.text)}</div></div>`;
+      return `<div class="ctx-exp block" lang="ar"><span class="ctx-mark" lang="ms">Ungkapan</span>° ${renderRich(it.text)}</div>`;
     }
+    return `<div class="sense plain"><div class="body" lang="ar">${renderRich(it.text)}</div></div>`;
   }).join('');
 
   const body = `
-    ${p.forms ? `<div class="forms ar"><span class="lbl">${e.jenis === 'فعل' ? 'Tasrif & Saraf (المعلومات الصرفية)' : 'Maklumat Saraf'}</span>${renderRich(p.forms)}</div>` : ''}
+    ${p.forms ? `<div class="forms" lang="ar"><span class="lbl" lang="ms">${e.jenis === 'فعل' ? 'Tasrif' : 'Saraf'}</span><div class="forms-txt">${renderRich(p.forms)}</div></div>` : ''}
     <div class="senses">${itemsHTML}</div>`;
 
   const domChips = (e.doms || []).map(c => {
     const d = DOMAIN_MAP.get(c);
-    return d ? `<a class="dom-badge" href="#/bidang/${enc(d.kod)}" title="Teroka bidang ${esc(d.ms)}">(${esc(d.kod)}) ${esc(d.ar)} · <small>${esc(d.ms)}</small></a>` : '';
+    return d ? `<a class="dom-badge" href="#/bidang/${enc(d.kod)}" title="Bidang ${esc(d.ms)}"><span lang="ar">${esc(d.ar)}</span><small>${esc(d.ms)}</small></a>` : '';
   }).join('');
 
   const rootTilesHTML = e.a
-    ? `<a class="root-tiles rootlink" href="#/akar/${enc(e.a)}" title="Arahkan tetikus untuk menyorot kata seakar dalam takrif · klik untuk buruj akar">
-        <span class="rt-lbl">Akar</span>
+    ? `<a class="root-tiles rootlink" href="#/akar/${enc(e.a)}" title="Tuding untuk menyorot kata seakar dalam takrif · tekan untuk peta akar">
         ${e.aj.split(/\s+/).map(ch => `<span class="rt-ch" lang="ar">${esc(ch)}</span>`).join('')}
       </a>`
     : '';
   const curNote = getNote(e.id);
 
-  view.innerHTML = `
-  <div class="crumbs">
-    <a href="#/huruf">Huruf</a> ›
-    <a href="#/huruf/${e.b}">حرف ${esc(META.bab[e.b - 1].nama)}</a>
-    ${e.a ? `› <a href="#/akar/${enc(e.a)}">Akar <span lang="ar">${esc(e.aj)}</span></a>` : ''}
-    › <span>${e.id} (Jld. ${e.jilid}, hlm. ${e.hlm})</span>
-  </div>
+  view.innerHTML = `${crumbs}
   <div class="entry-wrap" id="entryWrap">
-    <article>
-      <div class="entry-hero">
-        <div class="hw-row">
-          <div class="chips">
-            ${rootTilesHTML}
-            <span class="pos-badge" title="${esc(posInfo.ms)}">${esc(e.jenis)} · <small style="font-family:var(--ui);font-size:11px">${esc(posInfo.ms)}</small></span>
-            <span class="tag">Jld. ${e.jilid} · hlm. ${e.hlm}</span>
-          </div>
-          <h1 class="hw ar">${esc(H(p.head))}</h1>
+    <article class="entry">
+      <header class="entry-hero">
+        <h1 class="hw" lang="ar">${headwordHTML(p.head, e.a, true)}</h1>
+        <div class="hw-meta">
+          ${rootTilesHTML}
+          <span class="pos-badge" title="${esc(posInfo.ms)}"><span lang="ar">${esc(e.jenis)}</span><small>${esc(posInfo.ms)}</small></span>
+          <span class="pg">jld. ${e.jilid}, hlm. ${e.hlm}</span>
         </div>
-        ${domChips ? `<div class="gram" style="margin-top:8px">${domChips}</div>` : ''}
-      </div>
-      <div class="toolbar">
-        <button class="btn" id="bSpeak" title="Dengar sebutan bahasa Arab">${icon('i-vol')} Dengar</button>
-        <button class="btn ${fav ? 'on' : ''}" id="bFav">${icon(fav ? 'i-star-f' : 'i-star')} ${fav ? 'Disimpan' : 'Simpan'}</button>
-        <button class="btn" id="bCopy">${icon('i-copy')} Salin &amp; Sitasi</button>
-        <button class="btn ${S.harakat ? 'on' : ''}" id="bHar">ـَـ Baris</button>
-        <button class="btn" id="bSplitPdf" title="Bandingkan teks dengan imbasan PDF sebelah-menyebelah">${icon('i-split')} Semak PDF</button>
-        <button class="btn" id="bPdfModal">${icon('i-book')} Modal PDF</button>
-        <button class="btn" id="bMinus" aria-label="Kecilkan teks">A−</button>
-        <button class="btn" id="bPlus" aria-label="Besarkan teks">A+</button>
+        ${domChips ? `<div class="gram">${domChips}</div>` : ''}
+      </header>
+      <div class="toolbar" role="toolbar" aria-label="Alat entri">
+        <button type="button" class="tb" id="bSpeak" title="Dengar sebutan">${icon('i-vol')}<span>Dengar</span></button>
+        <button type="button" class="tb ${fav ? 'on' : ''}" id="bFav" aria-pressed="${fav}">${icon(fav ? 'i-star-f' : 'i-star')}<span>${fav ? 'Disimpan' : 'Simpan'}</span></button>
+        <button type="button" class="tb" id="bCopy" title="Salin teks berserta sitasi">${icon('i-copy')}<span>Salin</span></button>
+        <button type="button" class="tb ${S.harakat ? 'on' : ''}" id="bHar" aria-pressed="${S.harakat}" title="Papar atau sembunyi baris"><span class="tb-glyph" lang="ar">بَ</span><span>Baris</span></button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button type="button" class="tb" id="bSplitPdf" aria-pressed="false" title="Bandingkan teks dengan imbasan cetakan sebelah-menyebelah">${icon('i-split')}<span>Banding imbasan</span></button>
+        <button type="button" class="tb" id="bPdfModal" title="Lihat imbasan halaman ${e.hlm}">${icon('i-book')}<span>Imbasan</span></button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button type="button" class="tb tb-sq" id="bMinus" aria-label="Kecilkan teks Arab" title="Kecilkan teks Arab">A<small>−</small></button>
+        <button type="button" class="tb tb-sq" id="bPlus" aria-label="Besarkan teks Arab" title="Besarkan teks Arab">A<small>+</small></button>
       </div>
       ${body}
+      <p class="hint">Tekan mana-mana perkataan Arab dalam takrif untuk melihat maknanya. Tuding pada huruf akar untuk menyorot kata seakar.</p>
       <div class="note-box">
-        <div class="note-box-head">
-          <span>${icon('i-note')} Nota Peribadi Anda</span>
-          <span id="noteStatus">${curNote ? 'Disimpan setempat' : 'Auto-simpan'}</span>
-        </div>
-        <textarea id="entryNote" placeholder="Catat maksud Melayu, contoh ayat, atau nota kajian anda bagi kata ini…">${esc(curNote)}</textarea>
+        <label class="note-box-head" for="entryNote"><span>${icon('i-note')} Nota peribadi</span><span id="noteStatus">${curNote ? 'Disimpan dalam pelayar ini' : 'Disimpan secara automatik'}</span></label>
+        <textarea id="entryNote" rows="3" placeholder="Maksud dalam bahasa Melayu, contoh ayat atau nota kajian…">${esc(curNote)}</textarea>
       </div>
-      <p class="note">${icon('i-spark')}<span>Klik mana-mana perkataan Arab dalam takrif untuk melihat slip maknanya secara segera. Arahkan tetikus pada jubin akar <b>[${esc(e.aj)}]</b> untuk menyorot kata seakar dalam teks.</span></p>
     </article>
-    <aside class="side" id="entrySide">
-      ${sib && sib.length > 1 ? `<div class="card">
-        <h4>Keluarga Akar «${esc(e.aj)}» · ${sib.length} kata</h4>
-        <div class="sib">${sib.slice(0, 42).map(s => `<a class="${s.id === e.id ? 'on' : ''}" href="#/entri/${s.id}">${esc(H(s.kb))}</a>`).join('')}${sib.length > 42 ? `<a href="#/akar/${enc(e.a)}">+${sib.length - 42}</a>` : ''}</div>
-        <div style="margin-top:12px"><a class="link" href="#/akar/${enc(e.a)}">Buka buruj peta akar →</a></div>
-      </div>` : ''}
-      <div class="card">
-        <h4>Imbasan Cetakan Asal</h4>
-        <p style="margin:0 0 10px;font-size:13px;color:var(--ink-2)">Jilid ${e.jilid}, Halaman ${e.hlm} dalam edisi cetak 'Alam al-Kutub (2008).</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn primary" id="bSidePdf" style="font-size:12px;padding:7px 12px">${icon('i-book')} Pratonton Hlm. ${e.hlm}</button>
-          <a class="btn" href="${pdfHref(e.hlm)}" target="_blank" rel="noopener" style="font-size:12px;padding:7px 12px">Tab Baharu ↗</a>
+    <aside class="side" id="entrySide" aria-label="Maklumat tambahan">
+      ${sib && sib.length > 1 ? `<section class="card">
+        <h2 class="card-h">Keluarga akar <span lang="ar">${esc(e.aj)}</span><span class="n">${sib.length}</span></h2>
+        <div class="sib" lang="ar">${sib.slice(0, 42).map(s => `<a class="${s.id === e.id ? 'on' : ''}" ${s.id === e.id ? 'aria-current="true"' : ''} href="#/entri/${s.id}">${esc(H(s.kb))}</a>`).join('')}${sib.length > 42 ? `<a class="more" href="#/akar/${enc(e.a)}">+${sib.length - 42}</a>` : ''}</div>
+        <a class="link" href="#/akar/${enc(e.a)}">Peta akar ${icon('i-right')}</a>
+      </section>` : ''}
+      <section class="card">
+        <h2 class="card-h">Cetakan asal</h2>
+        <p class="muted">Jilid ${e.jilid}, halaman ${e.hlm}, 'Alam al-Kutub (2008).</p>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="bSidePdf">${icon('i-book')} Lihat hlm. ${e.hlm}</button>
+          <a class="btn" href="${pdfHref(e.hlm)}" target="_blank" rel="noopener">Tab baharu ${icon('i-ext')}</a>
         </div>
-      </div>
-      <div class="card">
-        <h4>Navigasi Entri</h4>
-        <div class="nb">
-          ${next ? `<a href="#/entri/${next.id}" data-dir="next" title="Kekunci ←"><small>← Seterusnya</small><b>${esc(H(next.kb) || '…')}</b></a>` : '<span></span>'}
-          ${prev ? `<a href="#/entri/${prev.id}" data-dir="prev" title="Kekunci →"><small>Sebelumnya →</small><b>${esc(H(prev.kb) || '…')}</b></a>` : '<span></span>'}
-        </div>
-      </div>
-      <div class="card">
-        <h4>Sitasi Akademik</h4>
-        <div class="ar" style="font-size:17px;line-height:1.85;text-align:right">أحمد مختار عمر، <b>معجم اللغة العربية المعاصرة</b> (القاهرة: عالم الكتب، ١٤٢٩هـ/٢٠٠٨م)، مادة «${esc(stripH(e.aj || e.kb))}»، ج ${arNum(e.jilid)}، ص ${arNum(e.hlm)}.</div>
-      </div>
+      </section>
+      <section class="card">
+        <h2 class="card-h">Sitasi</h2>
+        <p class="cite" lang="ar">أحمد مختار عمر، <b>معجم اللغة العربية المعاصرة</b> (القاهرة: عالم الكتب، ١٤٢٩هـ/٢٠٠٨م)، مادة «${esc(stripH(e.aj || e.kb))}»، ج ${arNum(e.jilid)}، ص ${arNum(e.hlm)}.</p>
+      </section>
     </aside>
   </div>
-  <div class="minihead" id="minihead" aria-hidden="true"><div class="mh-in"><span class="mh-hw ar">${esc(H(p.head))}</span>${e.aj ? `<span class="mh-root ar">[${esc(e.aj)}]</span>` : ''}<span class="mh-id">Jld. ${e.jilid} · hlm. ${e.hlm}</span></div></div>`;
+  <nav class="nb" aria-label="Entri bersebelahan">
+    ${next ? `<a href="#/entri/${next.id}" data-dir="next" class="nb-next" title="Kekunci ←"><small>${icon('i-left')} Seterusnya</small><b lang="ar">${esc(H(next.kb) || '…')}</b></a>` : '<span></span>'}
+    ${prev ? `<a href="#/entri/${prev.id}" data-dir="prev" class="nb-prev" title="Kekunci →"><small>Sebelumnya ${icon('i-right')}</small><b lang="ar">${esc(H(prev.kb) || '…')}</b></a>` : '<span></span>'}
+  </nav>
+  <div class="minihead" id="minihead" aria-hidden="true"><div class="mh-in"><span class="mh-hw" lang="ar">${esc(H(p.head))}</span>${e.aj ? `<span class="mh-root" lang="ar">${esc(e.aj)}</span>` : ''}<span class="mh-id">jld. ${e.jilid}, hlm. ${e.hlm}</span></div></div>`;
 
   // Audio pronunciation
   $('#bSpeak').onclick = ev => speakArabic(p.head, ev.currentTarget);
@@ -1137,10 +1097,10 @@ async function renderEntry(id, soft = false) {
   $('#entryNote').addEventListener('input', ev => {
     clearTimeout(noteT);
     const st = $('#noteStatus');
-    if (st) st.textContent = 'Menyimpan…';
+    if (st) st.textContent = 'Menyimpan';
     noteT = setTimeout(() => {
       setNote(e.id, ev.target.value);
-      if (st) st.textContent = ev.target.value.trim() ? 'Disimpan setempat ✓' : 'Kosong';
+      if (st) st.textContent = ev.target.value.trim() ? 'Disimpan dalam pelayar ini' : 'Kosong';
     }, 350);
   });
 
@@ -1152,6 +1112,7 @@ async function renderEntry(id, soft = false) {
     splitOpen = !splitOpen;
     wrap.classList.toggle('split-pdf', splitOpen);
     btn.classList.toggle('on', splitOpen);
+    btn.setAttribute('aria-pressed', splitOpen);
     const existing = $('#splitPdfPane');
     if (splitOpen) {
       side.hidden = true;
@@ -1160,12 +1121,12 @@ async function renderEntry(id, soft = false) {
       pane.className = 'split-pdf-pane';
       const drawPane = () => {
         pane.innerHTML = `<div class="split-pdf-head">
-          <span>Imbasan PDF · Halaman ${splitPage}</span>
+          <span>Imbasan · hlm. ${splitPage}</span>
           <div class="sp-btns">
-            <button type="button" id="spPrev">← Sebelum</button>
-            <button type="button" id="spNext">Seterusnya →</button>
-            <a href="${pdfHref(splitPage)}" target="_blank" rel="noopener">Tab ↗</a>
-            <button type="button" id="spClose">Tutup ✕</button>
+            <button type="button" class="icon-btn" id="spPrev" aria-label="Halaman sebelumnya" title="Halaman sebelumnya">${icon('i-left')}</button>
+            <button type="button" class="icon-btn" id="spNext" aria-label="Halaman seterusnya" title="Halaman seterusnya">${icon('i-right')}</button>
+            <a class="icon-btn" href="${pdfHref(splitPage)}" target="_blank" rel="noopener" aria-label="Buka dalam tab baharu" title="Buka dalam tab baharu">${icon('i-ext')}</a>
+            <button type="button" class="icon-btn" id="spClose" aria-label="Tutup imbasan" title="Tutup">${icon('i-x')}</button>
           </div>
         </div>
         <iframe src="${pdfHref(splitPage)}" title="Imbasan PDF halaman ${splitPage}"></iframe>`;
@@ -1214,7 +1175,8 @@ async function renderEntry(id, soft = false) {
   $('#bFav').onclick = ev => {
     const on = toggleFav(e.id);
     ev.currentTarget.classList.toggle('on', on);
-    ev.currentTarget.innerHTML = `${icon(on ? 'i-star-f' : 'i-star')} ${on ? 'Disimpan' : 'Simpan'}`;
+    ev.currentTarget.setAttribute('aria-pressed', on);
+    ev.currentTarget.innerHTML = `${icon(on ? 'i-star-f' : 'i-star')}<span>${on ? 'Disimpan' : 'Simpan'}</span>`;
     toast(on ? 'Disimpan ke Kegemaran' : 'Dibuang daripada Kegemaran');
   };
   $('#bCopy').onclick = async () => {
@@ -1259,6 +1221,7 @@ const peek = document.createElement('div');
 peek.className = 'peek';
 peek.hidden = true;
 peek.setAttribute('role', 'dialog');
+peek.setAttribute('aria-label', 'Makna ringkas');
 document.body.appendChild(peek);
 let peekWord = null;
 function closePeek() {
@@ -1279,16 +1242,15 @@ async function openPeek(w) {
   peekWord = w;
   w.classList.add('picked');
   const draw = () => {
-    peek.innerHTML = `<div class="pk-head"><span class="ar">${esc(word)}</span><button class="pk-x" aria-label="Tutup">×</button></div>` +
+    peek.innerHTML = `<div class="pk-head"><span lang="ar">${esc(word)}</span><button type="button" class="pk-x icon-btn" aria-label="Tutup">${icon('i-x')}</button></div>` +
       (hits.length ? hits.map(e => {
         const m = firstMeaning(e);
         return `<a class="pk-item" href="#/entri/${e.id}">
-          <span class="pk-hw ar">${headwordHTML(e.kb, e.a)}</span>
-          ${e.aj ? `<span class="pk-root ar">[${esc(e.aj)}]</span>` : ''}
-          <span class="pk-def ar">${m ? esc(H(m)).slice(0, 160) : '…'}</span>
+          <span class="pk-top"><span class="pk-hw" lang="ar">${headwordHTML(e.kb, e.a)}</span>${e.aj ? `<span class="pk-root" lang="ar">${esc(e.aj)}</span>` : ''}</span>
+          <span class="pk-def" lang="ar">${m ? esc(H(m)).slice(0, 160) : '…'}</span>
         </a>`;
-      }).join('') : `<p class="pk-none">Tiada kata masukan langsung.</p>`) +
-      `<a class="pk-more" href="#/?q=${enc(word)}&m=teks">Cari «${esc(word)}» dalam teks penuh →</a>`;
+      }).join('') : `<p class="pk-none">Tiada kata masukan yang sepadan terus.</p>`) +
+      `<a class="pk-more" href="#/?q=${enc(word)}&m=teks">Cari dalam teks takrif ${icon('i-right')}</a>`;
     peek.querySelector('.pk-x').onclick = closePeek;
   };
   draw();
@@ -1332,22 +1294,29 @@ function renderRoots(params) {
   const champion = [...roots.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 14);
   const filterLetters = [...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'].filter(c => groups.has(c));
 
-  setView(`<div class="eyebrow">${fmt(roots.size)} AKAR KATA</div>
-  <h1 class="h-disp">Peta &amp; Buruj Akar Kata</h1>
-  <p class="sub">Mu'jam al-Lughah al-'Arabiyyah al-Mu'asirah menghimpunkan 5,778 akar kata. Pilih mana-mana akar untuk meneroka buruj kata terbitannya.</p>
-  <div class="search" style="max-width:560px">
-    <label class="search-box">${icon('i-search')}<input id="rq" aria-label="Cari akar kata" dir="rtl" lang="ar" placeholder="Taip akar… cth. كتب، علم، حسب" autocomplete="off"><button class="icon-btn" data-kbd title="Papan kekunci Arab" aria-label="Papan kekunci Arab">${icon('i-kbd')}</button></label>
+  const rootLink = ([r, n]) => `<a href="#/akar/${enc(r)}" style="--fs:${fs(n)}"><span lang="ar">${esc(rootsSpaced.get(r) || r)}</span><sup>${n}</sup></a>`;
+  setView(`${pageHead(`${fmt(roots.size)} akar`, 'Akar kata', 'Setiap akar menghimpunkan kata kerja, masdar, sifat dan istilah yang terbit daripadanya. Pilih satu akar untuk melihat petanya.')}
+  <div class="search narrow">
+    <div class="search-box">${icon('i-search')}<input id="rq" type="search" aria-label="Cari akar kata" dir="rtl" lang="ar" placeholder="كتب، علم، حسب…" autocomplete="off" spellcheck="false"><button type="button" class="icon-btn" data-kbd title="Papan kekunci Arab" aria-label="Papan kekunci Arab">${icon('i-kbd')}</button></div>
   </div>
-  <div class="section"><div class="eyebrow">Akar paling subur</div><div class="roots-cloud" style="margin-top:12px">${champion.map(([r, l]) => `<a href="#/akar/${enc(r)}" style="--fs:26px">${esc(rootsSpaced.get(r) || r)}<sup>${l.length}</sup></a>`).join('')}</div></div>
-  <div class="divider"></div>
-  <div class="subfilter">${filterLetters.map(c => `<a class="chip ${c === sel ? 'on' : ''}" href="#/akar?h=${enc(c)}">${c} <span class="n">${groups.get(c).length}</span></a>`).join('')}</div>
-  <div class="roots-cloud" id="cloud">${list.map(([r, n]) => `<a href="#/akar/${enc(r)}" style="--fs:${fs(n)}">${esc(rootsSpaced.get(r) || r)}<sup>${n}</sup></a>`).join('')}</div>`, 'akar');
+  <section class="section tight">
+    <header class="section-head"><h2>Akar paling banyak kata terbitan</h2></header>
+    <div class="roots-cloud champions">${champion.map(([r, l]) => rootLink([r, l.length])).join('')}</div>
+  </section>
+  <section class="section tight">
+    <header class="section-head"><h2>Mengikut huruf pertama</h2><span class="muted" id="rootCount">${fmt(list.length)} akar</span></header>
+    <div class="subfilter" lang="ar">${filterLetters.map(c => `<a class="chip ${c === sel ? 'on' : ''}" href="#/akar?h=${enc(c)}">${c} <span class="n">${groups.get(c).length}</span></a>`).join('')}</div>
+    <div class="roots-cloud" id="cloud">${list.map(rootLink).join('')}</div>
+  </section>`, 'akar');
 
   const rq = $('#rq');
   rq.addEventListener('input', () => {
     const n = norm(rq.value).replace(/\s+/g, '');
     const all = n ? [...roots.entries()].filter(([r]) => norm(r).startsWith(n) || norm(r).includes(n)).slice(0, 300) : null;
-    $('#cloud').innerHTML = (all || list.map(([r]) => [r, roots.get(r)])).map(([r, l]) => `<a href="#/akar/${enc(r)}" style="--fs:${fs(l.length)}">${esc(rootsSpaced.get(r) || r)}<sup>${l.length}</sup></a>`).join('') || '<div class="empty">Tiada akar sepadan.</div>';
+    const shown = all || list.map(([r]) => [r, roots.get(r)]);
+    $('#cloud').innerHTML = shown.map(([r, l]) => rootLink([r, l.length])).join('') || '<div class="empty"><p>Tiada akar sepadan.</p></div>';
+    const rc = $('#rootCount');
+    if (rc) rc.textContent = n ? `${fmt(shown.length)} padanan` : `${fmt(list.length)} akar`;
   });
   rq.addEventListener('keydown', ev => { if (ev.key === 'Enter') { const a = $('#cloud a'); if (a) location.hash = a.getAttribute('href'); } });
 }
@@ -1390,41 +1359,41 @@ async function renderRoot(rInput) {
   }
   const orbits = rings.map(o => `<circle class="orbit" cx="500" cy="500" r="${o.r}"/>`).join('');
 
-  setView(`<div class="crumbs"><a href="#/akar">Akar</a> › <a href="#/huruf/${firstEnt.b}">حرف ${esc(META.bab[firstEnt.b - 1].nama)}</a> › <span class="ar">${esc(rSpaced)}</span></div>
+  setView(`<nav class="crumbs" aria-label="Jejak"><a href="#/akar">Akar</a><span aria-hidden="true">/</span><a href="#/huruf/${firstEnt.b}" lang="ar">حرف ${esc(META.bab[firstEnt.b - 1].nama)}</a><span aria-hidden="true">/</span><span lang="ar">${esc(rSpaced)}</span></nav>
   <div class="const-wrap">
     <div class="const-legend">
-      <span>Buruj Akar</span>
-      <b class="ar" style="font-size:36px">${esc(rSpaced)}</b>
-      <span>${list.length} kata masukan · Jld. ${firstEnt.jilid}, hlm. ${minHlm}${maxHlm !== minHlm ? '–' + maxHlm : ''}</span>
-      <span class="const-hint">Seret untuk memutar · arahkan tetikus pada kata untuk melihat maknanya</span>
-      <div class="const-legend-keys">
-        <span><i class="k-v"></i> Kata Kerja</span>
-        <span><i class="k-n"></i> Kata Nama</span>
-        <span><i class="k-f"></i> Kata Tugas</span>
-      </div>
-      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn" id="bRootPdf" style="min-height:34px;padding:5px 10px;font-size:11.5px">${icon('i-book')} PDF hlm. ${minHlm}</button>
-        <button class="btn" id="bAutoOrbit" style="min-height:34px;padding:5px 10px;font-size:11.5px">${icon('i-play')} Putar</button>
+      <p class="kicker">Peta akar</p>
+      <h1 class="const-root" lang="ar">${esc(rSpaced)}</h1>
+      <p class="const-n">${list.length} kata masukan · jld. ${firstEnt.jilid}, hlm. ${minHlm}${maxHlm !== minHlm ? '–' + maxHlm : ''}</p>
+      <ul class="const-legend-keys">
+        <li><i class="k-v"></i> Kata kerja</li>
+        <li><i class="k-n"></i> Kata nama</li>
+        <li><i class="k-f"></i> Kata tugas</li>
+      </ul>
+      <p class="const-hint">Seret untuk memutar. Tuding pada kata untuk melihat maknanya.${list.length > MAXN ? ` Peta memaparkan ${MAXN} kata pertama.` : ''}</p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="bRootPdf">${icon('i-book')} Imbasan hlm. ${minHlm}</button>
+        <button type="button" class="btn" id="bAutoOrbit" aria-pressed="false">${icon('i-play')} Putar</button>
       </div>
     </div>
     <div class="const-def" id="cdef" aria-live="polite"></div>
-    <svg viewBox="0 0 1000 1000" role="img" aria-label="Peta akar ${esc(rSpaced)}">
+    <svg class="const-svg" viewBox="0 0 1000 1000" role="img" aria-label="Peta akar ${esc(rSpaced)}">
       ${orbits}${lines}
-      <g class="core"><circle class="halo" cx="500" cy="500" r="82"/><circle cx="500" cy="500" r="84"/><text x="500" y="516" text-anchor="middle">${esc(rSpaced)}</text></g>
+      <g class="core"><circle class="halo" cx="500" cy="500" r="96"/><circle cx="500" cy="500" r="84"/><text x="500" y="516" text-anchor="middle">${esc(rSpaced)}</text></g>
       ${html}
     </svg>
   </div>
-  <div class="section">
-    <div class="section-head">
-      <div><div class="eyebrow">SENARAI LENGKAP KELUARGA AKAR</div><h2>Semua kata daripada akar <span class="ar">${esc(rSpaced)}</span> (${list.length})</h2></div>
-      <a class="link" href="${pdfHref(minHlm)}" target="_blank" rel="noopener">Buka PDF hlm. ${minHlm} ↗</a>
-    </div>
+  <section class="section">
+    <header class="section-head">
+      <h2>Semua kata daripada akar <span lang="ar">${esc(rSpaced)}</span> <span class="n">${list.length}</span></h2>
+      <a class="link" href="${pdfHref(minHlm)}" target="_blank" rel="noopener">PDF hlm. ${minHlm} ${icon('i-ext')}</a>
+    </header>
     <div class="results" id="rlist">${list.map(e => resCard(e)).join('')}</div>
-  </div>`, 'akar', firstEnt.b);
+  </section>`, 'akar', firstEnt.b);
 
   $('#bRootPdf')?.addEventListener('click', () => openPdfModal(minHlm, rSpaced));
 
-  const svg = $('.const-wrap svg');
+  const svg = $('.const-wrap .const-svg');
   const nodeEls = $$('.node', svg), lineEls = $$('.lnk', svg);
   let rot = 0, vel = 0, drag = null, moved = 0, raf = 0;
   const place = () => {
@@ -1439,7 +1408,7 @@ async function renderRoot(rInput) {
   const angleAt = ev => { const b = svg.getBoundingClientRect(); return Math.atan2(ev.clientX - (b.left + b.width / 2), -(ev.clientY - (b.top + b.height / 2))); };
   let autoOrbit = false;
   const spinTick = () => { if (!autoOrbit) return; rot += 0.0028; place(); raf = requestAnimationFrame(spinTick); };
-  const stopAuto = () => { autoOrbit = false; const b = $('#bAutoOrbit'); if (b) { b.classList.remove('on'); b.innerHTML = `${icon('i-play')} Putar`; } };
+  const stopAuto = () => { autoOrbit = false; const b = $('#bAutoOrbit'); if (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); b.innerHTML = `${icon('i-play')} Putar`; } };
   $('#bAutoOrbit')?.addEventListener('click', ev => {
     if (!motionAllowed()) { toast('Animasi dimatikan dalam Tetapan.'); return; }
     if (autoOrbit) { stopAuto(); cancelAnimationFrame(raf); }
@@ -1448,7 +1417,8 @@ async function renderRoot(rInput) {
       lineEls.forEach(l => { l.style.animation = 'none'; l.style.strokeDashoffset = 0; });
       nodeEls.forEach(n => { n.style.animation = 'none'; n.style.opacity = 1; });
       ev.currentTarget.classList.add('on');
-      ev.currentTarget.innerHTML = `${icon('i-x')} Henti`;
+      ev.currentTarget.setAttribute('aria-pressed', 'true');
+      ev.currentTarget.innerHTML = `${icon('i-pause')} Henti`;
       raf = requestAnimationFrame(spinTick);
     }
   });
@@ -1474,7 +1444,7 @@ async function renderRoot(rInput) {
     const i = +n.dataset.k; svg.classList.add('focus');
     nodeEls.forEach((x, j) => x.classList.toggle('on', j === i)); lineEls.forEach((x, j) => x.classList.toggle('on', j === i));
     const e = nodes[i], m = firstMeaning(e);
-    cdef.innerHTML = `<span class="cd-hw ar">${headwordHTML(e.kb, e.a)}</span><span class="cd-def ar">${m ? esc(H(m)).slice(0, 180) : ''}</span>`;
+    cdef.innerHTML = `<span class="cd-hw" lang="ar">${headwordHTML(e.kb, e.a)}</span><span class="cd-pos">${esc(POS_INFO[e.jenis]?.ms || e.jenis)} · hlm. ${e.hlm}</span><span class="cd-def" lang="ar">${m ? esc(H(m)).slice(0, 180) : ''}</span>`;
     cdef.classList.add('show');
   };
   const blur = () => { svg.classList.remove('focus'); nodeEls.forEach(x => x.classList.remove('on')); lineEls.forEach(x => x.classList.remove('on')); cdef.classList.remove('show'); };
@@ -1494,22 +1464,9 @@ function renderDomains() {
   const sorted = [...(META.bidang || [])].sort((a, b) => b.n - a.n);
   const maxN = Math.max(...sorted.map(d => d.n), 1);
   const totalTagged = sorted.reduce((acc, d) => acc + d.n, 0);
-
-  setView(`<div class="eyebrow">34 DISIPLIN ILMU &amp; ISTILAH MODEN</div>
-  <h1 class="h-disp">Ensiklopedia Istilah Bidang Ilmu</h1>
-  <p class="sub">Mu'jam al-Lughah al-'Arabiyyah al-Mu'asirah memuatkan 10,064 istilah khusus merentas 34 bidang sains, perubatan, undang-undang, fiqh, falsafah, komputer dan sastera (${fmt(totalTagged)} entri bertanda).</p>
-  <div class="divider"></div>
-  <div class="domain-grid">
-    ${sorted.map(d => `<a class="domain-card" href="#/bidang/${enc(d.kod)}">
-      <div>
-        <div class="domain-card-top"><span class="d-ar" lang="ar">${esc(d.ar)}</span><span class="d-kod" lang="ar">(${esc(d.kod)})</span></div>
-        <div class="d-ms">${esc(d.ms)}</div>
-      </div>
-      <div>
-        <div class="d-cnt"><span><b>${fmt(d.n)}</b> kata masukan</span><span>Teroka →</span></div>
-        <div class="bar"><i style="width:${(100 * d.n / maxN).toFixed(1)}%"></i></div>
-      </div>
-    </a>`).join('')}
+  setView(`${pageHead('34 bidang', 'Bidang ilmu', `Istilah khusus dalam kamus ditanda dengan kod bidang, seperti <span lang="ar">(طب)</span> untuk perubatan. ${fmt(totalTagged)} kata masukan bertanda merentas 34 bidang.`)}
+  <div class="dom-list full">
+    ${sorted.map(d => domRow(d, maxN)).join('')}
   </div>`, 'bidang');
 }
 
@@ -1517,20 +1474,21 @@ async function renderDomain(kod) {
   const dom = DOMAIN_MAP.get(kod);
   if (!dom) return notFound();
   const list = byDomain.get(kod) || [];
-  setView(`<div class="crumbs"><a href="#/bidang">Bidang Ilmu</a> › <span>(${esc(dom.kod)}) ${esc(dom.ms)}</span></div>
-  <div class="page-head">
-    <div class="giant ar" style="font-size:74px">(${esc(dom.kod)})</div>
+  setView(`<nav class="crumbs" aria-label="Jejak"><a href="#/bidang">Bidang ilmu</a><span aria-hidden="true">/</span><span>${esc(dom.ms)}</span></nav>
+  <header class="letter-head">
+    <div class="giant giant-kod" lang="ar" aria-hidden="true">${esc(dom.kod)}</div>
     <div>
-      <div class="eyebrow">ISTILAH BIDANG ILMU · ${fmt(list.length)} ENTRI</div>
-      <h1 class="h-disp"><span lang="ar" class="ar">${esc(dom.ar)}</span> — ${esc(dom.ms)}</h1>
-      <p class="sub">Senarai semua kata masukan yang mengandungi istilah khusus <b>(${esc(dom.kod)})</b> dalam kamus.</p>
+      <p class="kicker">Bidang ilmu · ${fmt(list.length)} kata masukan</p>
+      <h1 class="h-disp"><span lang="ar">${esc(dom.ar)}</span> <span class="h-sep">·</span> ${esc(dom.ms)}</h1>
+      <p class="sub">Kata masukan yang ditanda <span lang="ar">(${esc(dom.kod)})</span> dalam kamus.</p>
     </div>
+  </header>
+  <div class="search narrow">
+    <div class="search-box">${icon('i-search')}<input id="dq" type="search" aria-label="Tapis kata dalam bidang ini" dir="rtl" lang="ar" placeholder="تصفية…" autocomplete="off" spellcheck="false"></div>
   </div>
-  <div class="search" style="max-width:520px;margin:0 0 24px">
-    <label class="search-box">${icon('i-search')}<input id="dq" aria-label="Tapis istilah dalam bidang ini" dir="rtl" lang="ar" placeholder="Tapis kata dalam bidang ${esc(dom.ar)}…" autocomplete="off"></label>
-  </div>
+  <p class="res-meta" id="domMeta"><span><b>${fmt(list.length)}</b> kata masukan</span></p>
   <div class="results" id="domResults"></div>
-  <div class="pager" id="domPager"></div>`, 'bidang');
+  <div id="domPager"></div>`, 'bidang');
 
   // Load first batch chapters so definitions show up
   const SHOW = 60;
@@ -1541,9 +1499,11 @@ async function renderDomain(kod) {
     if (need.length) await Promise.all(need.map(b => load('bab', b).catch(() => null)));
     const box = $('#domResults'), pg = $('#domPager');
     if (!box) return;
-    box.innerHTML = slice.map(e => resCard(e)).join('') || `<div class="empty">Tiada istilah sepadan.</div>`;
+    box.innerHTML = slice.map(e => resCard(e)).join('') || `<div class="empty"><p>Tiada istilah sepadan.</p></div>`;
+    const meta = $('#domMeta');
+    if (meta) meta.innerHTML = `<span><b>${fmt(filtered.length)}</b> kata masukan</span>`;
     if (pg) {
-      pg.innerHTML = filtered.length > k ? `<button class="btn" id="domMore">Papar lagi (${fmt(filtered.length - k)})</button>` : '';
+      pg.innerHTML = pagerHTML(filtered.length - k).replace('id="more"', 'id="domMore"');
       const btn = $('#domMore');
       if (btn) btn.onclick = () => draw(k + SHOW);
     }
@@ -1563,23 +1523,20 @@ function renderQuizStart() {
   QZ.qs = null;
   const best = store.get('quizBest', null);
   setView(`<div class="quiz">
-    <div class="eyebrow">UJI DIRI · 32,300 ENTRI &amp; 34 BIDANG ILMU</div>
-    <h1 class="h-disp">Cabaran Kosa Kata Arab Kontemporari</h1>
-    <p class="sub">10 soalan pilihan jawapan daripada Mu'jam al-Lughah al-'Arabiyyah al-Mu'asirah. Jawapan betul berturut-turut memberi mata bonus.</p>
-    <div class="divider"></div>
-    <div class="grid-3">
-      <button class="card feature" data-start="def" style="text-align:left"><div class="eyebrow">Mod 1</div><h3>Takrif → Kata</h3><p>Baca takrif Arabnya, kemudian pilih kata masukan yang paling tepat.</p></button>
-      <button class="card feature" data-start="word" style="text-align:left"><div class="eyebrow">Mod 2</div><h3>Kata → Takrif</h3><p>Lihat kata masukan berbaris, kemudian pilih takrifnya yang betul.</p></button>
-      <button class="card feature" data-start="domain" style="text-align:left"><div class="eyebrow">Mod 3 · Eksklusif</div><h3>Istilah Bidang Ilmu</h3><p>Kenal pasti disiplin ilmu bagi 10 istilah moden (Perubatan, Fiqh, Kimia, Komputer…).</p></button>
+    ${pageHead('Uji diri', 'Kuiz kosa kata', '10 soalan pilihan jawapan daripada kamus. Jawapan betul berturut-turut memberi mata tambahan.')}
+    <div class="modes-list">
+      <button type="button" class="mode-card" data-start="def"><span class="mc-n">1</span><span class="mc-txt"><b>Takrif ke kata</b><small>Baca takrif Arab, kemudian pilih kata masukan yang tepat.</small></span>${icon('i-right')}</button>
+      <button type="button" class="mode-card" data-start="word"><span class="mc-n">2</span><span class="mc-txt"><b>Kata ke takrif</b><small>Lihat kata masukan berbaris, kemudian pilih takrifnya.</small></span>${icon('i-right')}</button>
+      <button type="button" class="mode-card" data-start="domain"><span class="mc-n">3</span><span class="mc-txt"><b>Bidang ilmu</b><small>Kenal pasti bidang bagi istilah seperti perubatan, fiqh, kimia atau komputer.</small></span>${icon('i-right')}</button>
     </div>
-    ${best ? `<p class="hint" style="margin-top:18px">Rekod terbaik anda: <b>${best.score}</b> mata (${best.ok}/10 betul).</p>` : ''}
-    <p class="hint">Pintasan papan kekunci: <kbd>1</kbd>–<kbd>4</kbd> untuk memilih jawapan, <kbd>Enter</kbd> untuk soalan seterusnya.</p>
+    ${best ? `<p class="hint">Rekod terbaik anda: <b>${best.score}</b> mata, ${best.ok}/10 betul.</p>` : ''}
+    <p class="hint">Papan kekunci: <kbd>1</kbd>–<kbd>4</kbd> untuk menjawab, <kbd>Enter</kbd> untuk soalan seterusnya.</p>
   </div>`, 'uji');
   $$('[data-start]').forEach(b => b.onclick = () => startQuiz(b.dataset.start));
 }
 
 async function startQuiz(mode) {
-  view.innerHTML = `<div class="quiz"><div class="eyebrow">Menyediakan soalan…</div><div class="skeleton"></div><div class="skeleton"></div></div>`;
+  view.innerHTML = `<div class="quiz"><p class="kicker">Menyediakan soalan</p><div class="skeleton"></div><div class="skeleton"></div></div>`;
   const r = Math.random;
   if (mode === 'domain') {
     const allDoms = [...(META.bidang || [])].filter(d => (byDomain.get(d.kod)?.length || 0) >= 15);
@@ -1644,21 +1601,21 @@ function drawQ() {
   const pct = 100 * QZ.i / QZ.qs.length;
   let prompt = '', opt;
   if (QZ.mode === 'domain') {
-    prompt = `<div class="eyebrow">Istilah ini tergolong dalam bidang ilmu manakah?</div>
-      <div class="q ar" style="font-size:calc(var(--ar-size) * 2);font-weight:700;line-height:1.5;color:var(--head);margin-bottom:8px">${esc(H(q.a.e.kb))}</div>
-      <div class="q ar" style="font-size:calc(var(--ar-size) - 1px);color:var(--ink-2);margin-top:0">${esc(H(q.a.m).slice(0, 190))}</div>`;
-    opt = (o, j) => `<button class="opt" data-j="${j}" style="font-size:20px;line-height:1.5"><span><b>${esc(o.ar)}</b> <small style="font-family:var(--ui);font-size:12px;color:var(--muted);display:block;direction:ltr">${esc(o.ms)}</small></span><kbd>${j + 1}</kbd></button>`;
+    prompt = `<p class="q-lbl">Istilah ini daripada bidang ilmu yang mana?</p>
+      <div class="q q-word" lang="ar">${esc(H(q.a.e.kb))}</div>
+      <div class="q q-def" lang="ar">${esc(H(q.a.m).slice(0, 190))}</div>`;
+    opt = (o, j) => `<button type="button" class="opt" data-j="${j}"><kbd>${j + 1}</kbd><span class="opt-txt"><span lang="ar">${esc(o.ar)}</span><small>${esc(o.ms)}</small></span></button>`;
   } else if (QZ.mode === 'def') {
-    prompt = `<div class="eyebrow">Kata manakah yang bermaksud… (${esc(q.a.e.jenis)})</div><div class="q ar">${esc(H(q.a.m))}</div>`;
-    opt = (o, j) => `<button class="opt" data-j="${j}"><span>${esc(H(o.e.kb))}</span><kbd>${j + 1}</kbd></button>`;
+    prompt = `<p class="q-lbl">Kata yang manakah bermaksud… <span lang="ar">(${esc(q.a.e.jenis)})</span></p><div class="q" lang="ar">${esc(H(q.a.m))}</div>`;
+    opt = (o, j) => `<button type="button" class="opt" data-j="${j}"><kbd>${j + 1}</kbd><span class="opt-txt" lang="ar">${esc(H(o.e.kb))}</span></button>`;
   } else {
-    prompt = `<div class="eyebrow">Apakah makna bagi kata ini? [${esc(q.a.e.aj)}]</div><div class="q ar" style="font-size:calc(var(--ar-size) * 2.3);font-weight:700;line-height:1.6;color:var(--head)">${esc(H(q.a.e.kb))}</div>`;
-    opt = (o, j) => `<button class="opt" data-j="${j}" style="font-size:calc(var(--ar-size) - 2px);font-weight:400;line-height:1.8"><span>${esc(H(o.m))}</span><kbd>${j + 1}</kbd></button>`;
+    prompt = `<p class="q-lbl">Apakah makna kata ini? <span lang="ar">${esc(q.a.e.aj)}</span></p><div class="q q-word" lang="ar">${esc(H(q.a.e.kb))}</div>`;
+    opt = (o, j) => `<button type="button" class="opt opt-long" data-j="${j}"><kbd>${j + 1}</kbd><span class="opt-txt" lang="ar">${esc(H(o.m))}</span></button>`;
   }
   setView(`<div class="quiz">
-    <div class="quiz-top"><span class="tag">Soalan ${QZ.i + 1}/${QZ.qs.length}</span><div class="progress"><i style="width:${pct}%"></i></div><div class="score">rentak ${QZ.streak}<span><b data-sc="${QZ.score}">${QZ.score}</b> mata</span></div></div>
+    <div class="quiz-top"><span class="qt-n">Soalan ${QZ.i + 1} / ${QZ.qs.length}</span><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${QZ.qs.length}" aria-valuenow="${QZ.i}" aria-label="Kemajuan kuiz"><i style="width:${pct}%"></i></div><div class="score"><span class="streak">Rentak ${QZ.streak}</span><span><b data-sc="${QZ.score}">${QZ.score}</b> mata</span></div></div>
     <div class="qcard">${prompt}<div class="opts">${q.opts.map(opt).join('')}</div>
-    <div class="qfoot"><span class="hint" id="qmsg" style="margin:0"></span><button class="btn primary" id="qnext" hidden>Seterusnya →</button></div></div></div>`, 'uji');
+    <div class="qfoot"><p class="q-msg" id="qmsg" role="status"></p><button type="button" class="btn primary" id="qnext" hidden>Seterusnya ${icon('i-right')}</button></div></div></div>`, 'uji');
   $$('.opt').forEach(b => b.onclick = () => answer(+b.dataset.j));
   $('#qnext').onclick = nextQ;
 }
@@ -1674,15 +1631,16 @@ function answer(j) {
   else QZ.streak = 0;
   QZ.log.push({ e: q.a.e, ok });
   const before = +($('.score [data-sc]')?.dataset.sc || 0);
-  $('.score').innerHTML = `rentak ${QZ.streak}<span><b data-sc="${QZ.score}">${before}</b> mata</span>`;
+  $('.score').innerHTML = `<span class="streak">Rentak ${QZ.streak}</span><span><b data-sc="${QZ.score}">${before}</b> mata</span>`;
   if (QZ.score !== before) {
     const el = $('.score [data-sc]'), t0 = performance.now(), dur = motionAllowed() ? 500 : 0;
     const tick = t => { const k = dur ? Math.min(1, (t - t0) / dur) : 1; el.textContent = Math.round(before + (QZ.score - before) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     el.parentElement.classList.add('bump');
   }
-  const ansLabel = QZ.mode === 'domain' ? `<b>(${esc(q.a.dom.kod)}) ${esc(q.a.dom.ar)} — ${esc(q.a.dom.ms)}</b>` : `<a class="link ar" href="#/entri/${q.a.e.id}">${esc(H(q.a.e.kb))}</a> (hlm. ${q.a.e.hlm})`;
-  $('#qmsg').innerHTML = ok ? (QZ.streak >= 3 ? `Betul — ${QZ.streak} berturut-turut!` : 'Betul.') : `Jawapan: ${ansLabel}`;
+  const ansLabel = QZ.mode === 'domain' ? `<b><span lang="ar">${esc(q.a.dom.ar)}</span> · ${esc(q.a.dom.ms)}</b>` : `<a class="link" lang="ar" href="#/entri/${q.a.e.id}">${esc(H(q.a.e.kb))}</a> <small>hlm. ${q.a.e.hlm}</small>`;
+  $('#qmsg').className = 'q-msg ' + (ok ? 'is-ok' : 'is-bad');
+  $('#qmsg').innerHTML = ok ? (QZ.streak >= 3 ? `Betul, ${QZ.streak} berturut-turut.` : 'Betul.') : `Jawapan yang betul: ${ansLabel}`;
   $('#qnext').hidden = false;
   $('#qnext').focus();
 }
@@ -1695,11 +1653,12 @@ function nextQ() {
   const rec = !prev || QZ.score > prev.score;
   if (rec) store.set('quizBest', { score: QZ.score, ok: QZ.ok });
   setView(`<div class="quiz"><div class="result">
-    <div class="big-score">${QZ.ok}<span style="color:var(--muted);font-size:.4em"> / ${QZ.qs.length}</span></div>
-    <h2>${pct >= 90 ? 'Mumtaz! Penguasaan Cemerlang.' : pct >= 70 ? 'Jayyid Jiddan! Baik.' : pct >= 50 ? 'Sederhana.' : 'Teruskan usaha.'}</h2>
-    <p class="sub" style="margin:0 auto">${QZ.score} mata · rentak terbaik ${QZ.best}${rec ? ' · Rekod baharu!' : ''}</p>
-    <div style="display:flex;gap:10px;justify-content:center;margin-top:20px"><button class="btn primary" data-again>Main lagi</button><a class="btn" href="#/uji">Tukar mod</a></div>
-    <div class="review">${QZ.log.map(l => `<a href="#/entri/${l.e.id}"><span>${l.ok ? '✓' : '✗'} hlm. ${l.e.hlm} · [${esc(l.e.aj)}]</span><span class="ar">${esc(H(l.e.kb))}</span></a>`).join('')}</div>
+    <p class="kicker">Keputusan</p>
+    <div class="big-score">${QZ.ok}<small>/ ${QZ.qs.length}</small></div>
+    <h2>${pct >= 90 ? 'Mumtaz.' : pct >= 70 ? 'Jayyid jiddan.' : pct >= 50 ? 'Maqbul.' : 'Cuba sekali lagi.'}</h2>
+    <p class="sub">${QZ.score} mata · rentak terbaik ${QZ.best}${rec ? ' · rekod baharu' : ''}</p>
+    <div class="btn-row center"><button type="button" class="btn primary" data-again>Main lagi</button><a class="btn" href="#/uji">Tukar mod</a></div>
+    <div class="review">${QZ.log.map(l => `<a href="#/entri/${l.e.id}" class="${l.ok ? 'is-ok' : 'is-bad'}"><span class="rv-mark">${icon(l.ok ? 'i-check' : 'i-x')}<span class="sr-only">${l.ok ? 'Betul' : 'Salah'}</span></span><span class="rv-hw" lang="ar">${esc(H(l.e.kb))}</span><span class="rv-meta"><span lang="ar">${esc(l.e.aj)}</span> · hlm. ${l.e.hlm}</span></a>`).join('')}</div>
   </div></div>`, 'uji');
   if (pct >= 70) confetti(60);
   $('[data-again]').onclick = () => startQuiz(QZ.mode);
@@ -1711,18 +1670,16 @@ function renderSaved(params) {
   const noteIds = Object.keys(NOTES);
   const ids = tab === 'fav' ? FAV : tab === 'note' ? noteIds : HIST;
   const list = ids.map(id => byId.get(id)).filter(Boolean);
-  setView(`<div class="eyebrow">KOLEKSI PERIBADI</div>
-  <h1 class="h-disp">Simpanan, Nota &amp; Sejarah</h1>
-  <p class="sub">Kata kegemaran, nota kajian peribadi dan jejak bacaan anda disimpan secara setempat dalam pelayar ini.</p>
-  <div class="modes" style="margin:18px 0">
-    <a class="chip ${tab === 'fav' ? 'on' : ''}" href="#/simpanan">${icon('i-star')} Kegemaran <span class="n">${FAV.length}</span></a>
-    <a class="chip ${tab === 'note' ? 'on' : ''}" href="#/simpanan?t=note">${icon('i-note')} Nota Peribadi <span class="n">${noteIds.length}</span></a>
-    <a class="chip ${tab === 'hist' ? 'on' : ''}" href="#/simpanan?t=hist">Sejarah Bacaan <span class="n">${HIST.length}</span></a>
-    ${list.length && tab !== 'note' ? `<button class="chip" id="clr">Kosongkan</button>` : ''}
+  setView(`${pageHead('Koleksi peribadi', 'Simpanan', 'Kata kegemaran, nota dan sejarah bacaan disimpan dalam pelayar ini sahaja.')}
+  <div class="tabs" role="tablist" aria-label="Jenis simpanan">
+    <a role="tab" aria-selected="${tab === 'fav'}" class="${tab === 'fav' ? 'on' : ''}" href="#/simpanan">${icon('i-star')} Kegemaran <span class="n">${FAV.length}</span></a>
+    <a role="tab" aria-selected="${tab === 'note'}" class="${tab === 'note' ? 'on' : ''}" href="#/simpanan?t=note">${icon('i-note')} Nota <span class="n">${noteIds.length}</span></a>
+    <a role="tab" aria-selected="${tab === 'hist'}" class="${tab === 'hist' ? 'on' : ''}" href="#/simpanan?t=hist">${icon('i-clock')} Sejarah <span class="n">${HIST.length}</span></a>
+    ${list.length && tab !== 'note' ? `<button type="button" class="link tabs-clear" id="clr">Kosongkan senarai</button>` : ''}
   </div>
   ${tab === 'note'
-    ? (list.length ? `<div class="results">${list.map(e => `<a class="res" href="#/entri/${e.id}"><span class="w ar">${esc(H(e.kb))}</span><span class="meta"><span class="tag ar">${esc(e.aj)}</span><span>hlm. ${e.hlm}</span></span><span class="snip" style="font-family:var(--ui);font-size:13.5px;direction:ltr;text-align:left;color:var(--ink)">${esc(NOTES[e.id])}</span></a>`).join('')}</div>` : `<div class="empty"><div class="big">✎</div><p>Belum ada nota peribadi. Buka mana-mana entri untuk mencatat nota kajian anda.</p></div>`)
-    : (list.length ? `<div class="tiles">${list.map(tile).join('')}</div>` : `<div class="empty"><div class="big">☆</div><p>${tab === 'fav' ? 'Belum ada kata kegemaran. Tekan “Simpan” pada mana-mana entri.' : 'Belum ada sejarah bacaan.'}</p></div>`)}`, 'simpanan');
+    ? (list.length ? `<div class="results">${list.map(e => `<a class="res" href="#/entri/${e.id}"><span class="w" lang="ar">${esc(H(e.kb))}</span><span class="meta"><span class="root" lang="ar">${esc(e.aj)}</span><span class="pg">hlm. ${e.hlm}</span></span><span class="snip note-snip">${esc(NOTES[e.id])}</span></a>`).join('')}</div>` : `<div class="empty"><p>Belum ada nota. Buka mana-mana entri dan tulis di ruang Nota peribadi.</p></div>`)
+    : (list.length ? `<div class="tiles">${list.map(tile).join('')}</div>` : `<div class="empty"><p>${tab === 'fav' ? 'Belum ada kata kegemaran. Tekan Simpan pada mana-mana entri.' : 'Belum ada sejarah bacaan.'}</p></div>`)}`, 'simpanan');
   const c = $('#clr');
   if (c) c.onclick = () => {
     if (!confirm('Kosongkan senarai ini?')) return;
@@ -1740,7 +1697,7 @@ function renderAbout() {
     ['10,475', 'Kata Kerja (الأفعال)', '١٠,٤٧٥ مدخلاً'],
     ['20,070', 'Kata Nama Mufrad', '٢٠,٠٧٠ مدخلاً'],
     ['1,362', 'Kata Nama Jamak', '١,٣٦٢ مدخلاً'],
-    ['369', 'Kata Tugas (وظيفية)', '٣٦٨ مدخلاً'],
+    ['369', 'Kata Tugas (وظيفية)', '٣٦٩ مدخلاً'],
     ['63,019', 'Jumlah Makna (المعاني)', '٦٣,٠١٩ معنًى'],
     ['17,883', 'Ungkapan Konteks (°)', '١٧,٨٨٣ تعبيرًا سياقيًّا'],
     ['10,064', 'Istilah Bidang Ilmu', '١٠,٠٦٤ مصطلحًا'],
@@ -1761,48 +1718,47 @@ function renderAbout() {
     ['مف / مؤ / مذ', 'Mufrad / Muannas / Muzakkar'],
   ];
 
-  setView(`<div class="prose">
-    <div class="eyebrow">TENTANG KAMUS &amp; METODOLOGI</div>
-    <h1 class="h-disp">Mu'jam al-Lughah al-'Arabiyyah al-Mu'asirah <span class="ar" style="font-family:var(--title);color:var(--head)">معجم اللغة العربية المعاصرة</span></h1>
-    <p class="sub">Kamus bahasa Arab kontemporari yang monumental karya Profesor Dr. Ahmad Mukhtar 'Abd al-Hamid 'Umar (1933–2003M / 1424H) bersama pasukan penyelidik, diterbitkan oleh 'Alam al-Kutub, Kaherah (Cetakan Pertama, 1429H / 2008M).</p>
+  setView(`<div class="about-intro">
+    ${pageHead('Tentang kamus', `Mu'jam al-Lughah al-'Arabiyyah al-Mu'asirah`, `Kamus bahasa Arab kontemporari karya Prof. Dr. Ahmad Mukhtar 'Abd al-Hamid 'Umar (1933–2003M / 1424H) bersama pasukan penyelidik. Diterbitkan oleh 'Alam al-Kutub, Kaherah, cetakan pertama 1429H / 2008M.`, `<p class="about-ar" lang="ar">معجم اللغة العربية المعاصرة</p>`)}
   </div>
 
-  <div class="section">
-    <div class="section-head"><div><div class="eyebrow">STATISTIK RASMI KAMUS (الإحصائيات)</div><h2>Kandungan Korpus</h2></div></div>
-    <div class="stats-grid">${stats.map(([n, ms, ar]) => `<div class="stat-box"><b>${n}</b><span>${ms}</span><small lang="ar">${ar}</small></div>`).join('')}</div>
-  </div>
+  <section class="section">
+    <header class="section-head"><h2>Kandungan</h2><span class="muted">Statistik rasmi kamus</span></header>
+    <dl class="stats-grid">${stats.map(([n, ms, ar]) => `<div class="stat-box"><dd>${n}</dd><dt>${ms}</dt><small lang="ar">${ar}</small></div>`).join('')}</dl>
+  </section>
 
-  <div class="section">
-    <div class="section-head"><div><div class="eyebrow">PANDUAN SIMBOL &amp; SINGKATAN</div><h2>Rumuz &amp; Istilah Saraf</h2></div></div>
-    <div class="legend">${symbols.map(([a, b]) => `<div><span class="ar">${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}</div>
-  </div>
+  <section class="section">
+    <header class="section-head"><h2>Simbol dan singkatan</h2></header>
+    <div class="legend">${symbols.map(([a, b]) => `<div><span lang="ar">${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}</div>
+  </section>
 
-  <div class="section">
-    <div class="section-head"><div><div class="eyebrow">34 SINGKATAN BIDANG ILMU</div><h2>Kod Disiplin Istilah</h2></div><a class="link" href="#/bidang">Teroka halaman Bidang Ilmu →</a></div>
-    <div class="legend">${(META.bidang || []).map(d => `<div><a class="ar" href="#/bidang/${enc(d.kod)}">(${esc(d.kod)}) ${esc(d.ar)}</a><span>${esc(d.ms)} (${fmt(d.n)})</span></div>`).join('')}</div>
-  </div>
+  <section class="section">
+    <header class="section-head"><h2>Kod bidang ilmu</h2><a class="link" href="#/bidang">Halaman bidang ilmu ${icon('i-right')}</a></header>
+    <div class="legend">${(META.bidang || []).map(d => `<div><a lang="ar" href="#/bidang/${enc(d.kod)}">(${esc(d.kod)}) ${esc(d.ar)}</a><span>${esc(d.ms)} <small>${fmt(d.n)}</small></span></div>`).join('')}</div>
+  </section>
 
-  <div class="section">
-    <div class="section-head"><div><div class="eyebrow">PINTASAN PAPAN KEKUNCI</div><h2>Navigasi Pantas</h2></div></div>
-    <div class="legend">
-      <div><span><kbd>/</kbd></span><span>Fokus kotak carian</span></div>
-      <div><span><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd></span><span>Buka palet carian pantas</span></div>
+  <section class="section">
+    <header class="section-head"><h2>Papan kekunci</h2></header>
+    <div class="legend keys">
+      <div><span><kbd>/</kbd></span><span>Pergi ke kotak carian</span></div>
+      <div><span><kbd>⌘</kbd> <kbd>K</kbd> · <kbd>Ctrl</kbd> <kbd>K</kbd></span><span>Carian pantas</span></div>
       <div><span><kbd>←</kbd> <kbd>→</kbd></span><span>Entri seterusnya / sebelumnya</span></div>
-      <div><span><kbd>R</kbd></span><span>Lompat ke kata rawak</span></div>
-      <div><span><kbd>1</kbd>–<kbd>4</kbd>, <kbd>Enter</kbd></span><span>Jawab kuiz Uji Diri</span></div>
+      <div><span><kbd>R</kbd></span><span>Kata rawak</span></div>
+      <div><span><kbd>1</kbd>–<kbd>4</kbd> · <kbd>Enter</kbd></span><span>Menjawab kuiz</span></div>
+      <div><span><kbd>Esc</kbd></span><span>Tutup tetingkap kecil</span></div>
     </div>
-  </div>
+  </section>
 
-  <div class="section">
-    <div class="section-head"><div><div class="eyebrow">MUQADDIMAH PENGARANG (المقدمة)</div><h2>Pengenalan &amp; Manhaj Kamus</h2></div><a class="link" href="${pdfHref(7)}" target="_blank" rel="noopener">Buka PDF Muqaddimah ↗</a></div>
-    <div class="card intro-ar ar" style="padding:24px;border:1px solid var(--rule);background:var(--surface);border-radius:14px;max-height:600px;overflow:auto">
-      ${(META.pengenalan || []).map(sec => `<div style="padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--rule)"><div style="font:500 12px var(--ui);color:var(--muted);direction:ltr;text-align:left">Halaman Cetak ${sec.hlm}</div>${esc(sec.teks).replace(/\n/g, '<br>')}</div>`).join('')}
+  <section class="section">
+    <header class="section-head"><h2>Muqaddimah pengarang</h2><a class="link" href="${pdfHref(7)}" target="_blank" rel="noopener">PDF Muqaddimah ${icon('i-ext')}</a></header>
+    <div class="intro-ar" lang="ar" tabindex="0" aria-label="Teks Muqaddimah">
+      ${(META.pengenalan || []).map(sec => `<div class="intro-sec"><p class="intro-pg" lang="ms">Halaman cetak ${sec.hlm}</p>${esc(sec.teks).replace(/\n/g, '<br>')}</div>`).join('')}
     </div>
-  </div>`, 'tentang');
+  </section>`, 'tentang');
 }
 
 function notFound() {
-  setView(`<div class="empty"><div class="big">؟</div><p>Halaman tidak ditemui.</p><a class="btn primary" href="#/">Kembali ke laman utama</a></div>`, '');
+  setView(`<div class="empty lost"><p class="lost-ar" lang="ar">لم يُعثر على الصفحة</p><p>Halaman ini tidak ditemui.</p><a class="btn primary" href="#/">Ke laman utama</a></div>`, '');
 }
 
 // ---------- Command Palette (⌘K) ----------
@@ -1827,16 +1783,18 @@ function drawPal() {
   palItems = q ? searchWords(q, '', 30) : HIST.slice(0, 8).map(id => byId.get(id)).filter(Boolean);
   if (q && !palItems.length) palItems = lemmaGuess(q).slice(0, 30);
   palSel = 0;
-  palList.innerHTML = (q ? '' : `<div class="hint" style="padding:6px 14px">${palItems.length ? 'Baru dilihat' : 'Taip untuk mencari 32,300 entri & 5,778 akar'}</div>`) +
-    palItems.map((e, k) => `<a class="pal-item ${k ? '' : 'sel'}" href="#/entri/${e.id}" data-k="${k}"><small>hlm. ${e.hlm} · ${esc(e.jenis)}${e.aj ? ' · [' + esc(e.aj) + ']' : ''}</small><span class="ar">${headwordHTML(e.kb, e.a)}</span></a>`).join('') ||
-    `<div class="empty" style="padding:24px">Tiada padanan.</div>`;
+  palList.innerHTML = (q ? '' : `<p class="pal-lbl">${palItems.length ? 'Baru dilihat' : 'Taip kata Arab atau akar'}</p>`) +
+    palItems.map((e, k) => `<a class="pal-item ${k ? '' : 'sel'}" href="#/entri/${e.id}" data-k="${k}" role="option" aria-selected="${!k}" id="pal-${k}"><span class="pal-hw" lang="ar">${headwordHTML(e.kb, e.a)}</span><small><span lang="ar">${esc(e.jenis)}${e.aj ? ' · ' + esc(e.aj) : ''}</span> · hlm. ${e.hlm}</small></a>`).join('') ||
+    `<p class="pal-empty">Tiada padanan.</p>`;
+  palIn.setAttribute('aria-activedescendant', palItems.length ? 'pal-0' : '');
 }
 palIn.addEventListener('input', drawPal);
 palIn.addEventListener('keydown', ev => {
   if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
     ev.preventDefault();
     palSel = Math.max(0, Math.min(palItems.length - 1, palSel + (ev.key === 'ArrowDown' ? 1 : -1)));
-    $$('.pal-item').forEach((a, k) => a.classList.toggle('sel', k === palSel));
+    $$('.pal-item').forEach((a, k) => { a.classList.toggle('sel', k === palSel); a.setAttribute('aria-selected', k === palSel); });
+    palIn.setAttribute('aria-activedescendant', 'pal-' + palSel);
     $$('.pal-item')[palSel]?.scrollIntoView({ block: 'nearest' });
   } else if (ev.key === 'Enter' && palItems[palSel]) {
     location.hash = '#/entri/' + palItems[palSel].id;
@@ -1847,13 +1805,15 @@ pal.addEventListener('click', ev => { if (ev.target === pal || ev.target.closest
 
 // ---------- Settings Drawer ----------
 const drawer = $('#drawer');
-const PALETTES = { nila: 'Nila Malam', delima: 'Merah Delima', arang: 'Arang & Emas' };
+const PALETTES = { nila: 'Nila Malam', delima: 'Merah Delima', arang: 'Arang' };
 function syncSettingsUI() {
   $('#setSize').value = S.size;
+  const so = $('#sizeOut');
+  if (so) so.textContent = S.size;
   $('#setHarakat').checked = S.harakat;
   if ($('#setRootMark')) $('#setRootMark').checked = S.rootMark;
   $('#setMotion').checked = S.motion;
-  $$('#setTheme button').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
+  $$('#setTheme button').forEach(b => { b.classList.toggle('on', b.dataset.v === S.theme); b.setAttribute('aria-pressed', b.dataset.v === S.theme); });
   $$('#setPalette button').forEach(b => {
     const on = b.dataset.v === S.palette;
     b.classList.toggle('on', on);
@@ -1865,7 +1825,7 @@ $$('#setPalette button').forEach(b => b.onclick = () => { S.palette = b.dataset.
 function closeDrawer() { if (drawer.hidden) return; drawer.hidden = true; $('#btnSettings').focus(); }
 $('#btnSettings').onclick = () => { closePalette(); closePdfModal(); syncSettingsUI(); drawer.hidden = false; $('.drawer-card').focus(); };
 drawer.addEventListener('click', ev => { if (ev.target === drawer || ev.target.closest('[data-close]')) closeDrawer(); });
-$('#setSize').oninput = ev => { S.size = +ev.target.value; applySettings(); };
+$('#setSize').oninput = ev => { S.size = +ev.target.value; applySettings(); const so = $('#sizeOut'); if (so) so.textContent = S.size; };
 $('#setHarakat').onchange = ev => { S.harakat = ev.target.checked; applySettings(); route(); };
 $('#setRootMark')?.addEventListener('change', ev => { S.rootMark = ev.target.checked; applySettings(); });
 $('#setMotion').onchange = ev => { S.motion = ev.target.checked; applySettings(); };

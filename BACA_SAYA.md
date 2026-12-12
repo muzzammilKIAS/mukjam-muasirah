@@ -42,9 +42,10 @@ Teks diekstrak secara langsung daripada pangkalan data al-Maktabah al-Shamilah t
 7. **Uji Diri (Kuiz 10 Soalan)**
    - Dua mod interaktif (*Takrif → Kata* dan *Kata → Takrif*) dengan kiraan mata, bonus rentak (*streak*), dan rekod terbaik.
 8. **3 Palet Warna Klasik & Mod Gelap**
-   - **Nila Malam** (lalai: biru nila tua `#172B4D` + merah anggur `#7B2334` + emas champagne)
-   - **Merah Delima** (`#5A1622` + biru dakwat `#1F3460`)
-   - **Arang & Emas** (`#221E1A` + merah anggur `#7B2334`)
+   - **Nila Malam** (lalai: biru nila `#1F3A68` + merah rubrik `#962F2F`)
+   - **Merah Delima** (`#6B1E2A` + biru dakwat `#1F4170`)
+   - **Arang** (`#2B2723` + merah rubrik `#962F2F`)
+   - Latar kertas gading, garis halus, tanpa kecerunan; mod gelap menggunakan warna yang sama dalam nada lembut.
 
 ## Pintasan Papan Kekunci
 
@@ -59,7 +60,7 @@ Teks diekstrak secara langsung daripada pangkalan data al-Maktabah al-Shamilah t
 
 ## Struktur Fail
 
-- `index.html`, `assets/app.css`, `assets/classy.css`, `assets/tema.css`, `assets/app.js`: kod aplikasi web.
+- `index.html`, `assets/gaya.css` (satu helaian gaya untuk seluruh aplikasi), `assets/app.js`: kod aplikasi web.
 - `fonts/`: fon setempat (`Scheherazade New`, `Aref Ruqaa`, `Newsreader`) untuk operasi 100% luar talian.
 - `data/`:
   - `meta.js`, `indeks.js`: metadata, indeks 32,300 entri, 5,778 akar, 34 bidang ilmu, dan 40 halaman *Muqaddimah*.
